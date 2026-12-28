@@ -26,8 +26,8 @@ Activa en Discord Developer Portal:
 ## Configuración desde Discord
 Los siguientes comandos son para administradores:
 
-- `/setup-bienvenidas canal:#canal`: guarda el canal de bienvenidas.
-- `/setup-boosts canal:#canal`: guarda el canal de anuncios de Boost.
+- `/setup-bienvenidas canal:#canal reglas:#canal social:#canal`: guarda el canal de bienvenidas y, opcionalmente, los canales de reglas y social.
+- `/setup-boosts canal:#canal recompensas:#canal`: guarda el canal de anuncios de Boost y, opcionalmente, el canal de recompensas.
 - `/setup-tickets canal:#canal`: publica el panel de tickets.
   - Opcionalmente selecciona las categorías Soporte, Dudas, Reporte, Tienda, Media y Postulaciones.
   - Opcionalmente selecciona el rol de Staff. Ese rol recibirá acceso a los canales de tickets.
