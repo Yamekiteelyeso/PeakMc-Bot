@@ -205,13 +205,16 @@ const setupBienvenidasCommand = new SlashCommandBuilder()
   .setName('setup-bienvenidas')
   .setDescription('Configura el canal donde se enviarán las bienvenidas.')
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-  .addChannelOption(option => option.setName('canal').setDescription('Canal de bienvenida').addChannelTypes(ChannelType.GuildText).setRequired(true));
+  .addChannelOption(option => option.setName('canal').setDescription('Canal de bienvenida').addChannelTypes(ChannelType.GuildText).setRequired(true))
+  .addChannelOption(option => option.setName('reglas').setDescription('Canal de reglas que aparecerá en la bienvenida').addChannelTypes(ChannelType.GuildText).setRequired(false))
+  .addChannelOption(option => option.setName('social').setDescription('Canal social que aparecerá en la bienvenida').addChannelTypes(ChannelType.GuildText).setRequired(false));
 
 const setupBoostsCommand = new SlashCommandBuilder()
   .setName('setup-boosts')
   .setDescription('Configura el canal donde se anunciarán los Boosts.')
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-  .addChannelOption(option => option.setName('canal').setDescription('Canal de anuncios de Boost').addChannelTypes(ChannelType.GuildText).setRequired(true));
+  .addChannelOption(option => option.setName('canal').setDescription('Canal de anuncios de Boost').addChannelTypes(ChannelType.GuildText).setRequired(true))
+  .addChannelOption(option => option.setName('recompensas').setDescription('Canal donde se reclaman las recompensas').addChannelTypes(ChannelType.GuildText).setRequired(false));
 
 const setupTicketsCommand = new SlashCommandBuilder()
   .setName('setup-tickets')
@@ -294,8 +297,8 @@ function crearEmbedBienvenida(member) {
     `# - ${EMOJI_SALUDO} \`|\` Bienvenido a PeakMc (${member})\n` +
     `¡Esperamos que te la pases bien en este servidor y hagas amigos y nos apoyes a este proyecto!\n\n` +
     `# - ${EMOJI_PELIGRO} \`|\` Recuerda:\n` +
-    `> Leer las reglas - https://discord.com/channels/1539514228342267914/1539519676038774794\n` +
-    `> Socializar - https://discord.com/channels/1539514228342267914/1539546821066752080\n` +
+    `> Leer las reglas - ${config.rulesChannelId ? `<#${config.rulesChannelId}>` : 'canal de reglas'}\n` +
+    `> Socializar - ${config.socialChannelId ? `<#${config.socialChannelId}>` : 'canal social'}\n` +
     `> ¡Divertirte!\n\n` +
     `# - ${EMOJI_FIESTA} \`|\` ¡Pasatela bien!`;
 
@@ -308,7 +311,7 @@ function crearEmbedBienvenida(member) {
 
 function crearEmbedBoost(member) {
   return new EmbedBuilder()
-    .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias ${member} por boostear el servidor, reclama tus recompensas en <#1539559159635116133>`)
+    .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias ${member} por boostear el servidor, reclama tus recompensas en ${config.boostRewardsChannelId ? `<#${config.boostRewardsChannelId}>` : 'el canal de recompensas'}`)
     .setColor(COLOR_PEAKMC)
     .setThumbnail(member.user.displayAvatarURL({ dynamic: true }))
     .setTimestamp();
@@ -460,6 +463,10 @@ client.on('interactionCreate', async (interaction) => {
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-bienvenidas') {
       const channel = interaction.options.getChannel('canal', true);
       config.welcomeChannelId = channel.id;
+      const rulesChannel = interaction.options.getChannel('reglas');
+      const socialChannel = interaction.options.getChannel('social');
+      if (rulesChannel) config.rulesChannelId = rulesChannel.id;
+      if (socialChannel) config.socialChannelId = socialChannel.id;
       if (!guardarConfig()) {
         return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
       }
@@ -469,6 +476,8 @@ client.on('interactionCreate', async (interaction) => {
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-boosts') {
       const channel = interaction.options.getChannel('canal', true);
       config.boostChannelId = channel.id;
+      const rewardsChannel = interaction.options.getChannel('recompensas');
+      if (rewardsChannel) config.boostRewardsChannelId = rewardsChannel.id;
       if (!guardarConfig()) {
         return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
       }
