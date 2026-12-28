@@ -231,23 +231,23 @@ function crearEmbedTopStaff(guild) {
 // --- CONFIGURACIÓN DE APARIENCIA Y EMOJIS ---
 const BOT_AVATAR_URL = "https://cdn.discordapp.com/embed/avatars/0.png";
 
-const EMOJI_TICKET_HEADER = '<:ticket:1552287874043609138>';
-const EMOJI_SOPORTE_TEXT = '<:llave:1551968523763589280>';
-const EMOJI_DUDAS_TEXT = '<:minecraft:1551950449924382841>';
-const EMOJI_REPORTE_TEXT = '<:error:1489410268063600862>';
-const EMOJI_TIENDA_TEXT = '<:boost:1552322330813005876>';
-const EMOJI_MEDIA_TEXT = '<:youtube:1373451286367830248>';
-const EMOJI_POSTULACIONES_TEXT = '<:gift:1551958774414049431>';
+const EMOJI_TICKET_HEADER = '<:pk_boton:1587168170630979736>';
+const EMOJI_SOPORTE_TEXT = '<:pk_ajustes:1587168111117869197>';
+const EMOJI_DUDAS_TEXT = '<:pk_world:1587168136837341267>';
+const EMOJI_REPORTE_TEXT = '<:pk_calavera:1587108300800008344>';
+const EMOJI_TIENDA_TEXT = '<:pk_boost1:1587168089374597243>';
+const EMOJI_MEDIA_TEXT = '<:pk_youtube:1587108483034120478>';
+const EMOJI_POSTULACIONES_TEXT = '<:pk_regalo:1587168144970219732>';
 
-const EMOJI_SOPORTE_ID = '1551968523763589280';
-const EMOJI_DUDAS_ID = '1551950449924382841';
-const EMOJI_REPORTE_ID = '1489410268063600862';
-const EMOJI_TIENDA_ID = '1552322330813005876';
-const EMOJI_MEDIA_ID = '1373451286367830248';
-const EMOJI_POSTULACIONES_ID = '1551958774414049431';
+const EMOJI_SOPORTE_ID = '1587168111117869197';
+const EMOJI_DUDAS_ID = '1587168136837341267';
+const EMOJI_REPORTE_ID = '1587108300800008344';
+const EMOJI_TIENDA_ID = '1587168089374597243';
+const EMOJI_MEDIA_ID = '1587108483034120478';
+const EMOJI_POSTULACIONES_ID = '1587168144970219732';
 
 const EMOJI_SALUDO = '<:saludo:1539592517677351083>';
-const EMOJI_PELIGRO = '<:peligro:1539592609658572850>';
+const EMOJI_PELIGRO = '<:pk_signo:1587168161579536465>';
 const EMOJI_FIESTA = '<:fiesta:1539590495662112798>';
 const EMOJI_BOOST = '<:boost:1539594819796471918>';
 
@@ -389,12 +389,12 @@ async function publicarPanelTickets(channel) {
     .setCustomId('select_ticket_type')
     .setPlaceholder('Selecciona una opción para abrir tu ticket...')
     .addOptions(
-      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Recibe soporte general.').setValue('Soporte').setEmoji('1551968523763589280'),
-      new StringSelectMenuOptionBuilder().setLabel('Boosts').setDescription('Reclama tus recompensas por boostear.').setValue('Boosts').setEmoji('1552322330813005876'),
-      new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1489410268063600862'),
-      new StringSelectMenuOptionBuilder().setLabel('Servidores').setDescription('Soporte de MineBack y KrakenMC.').setValue('Servidores').setEmoji('1551950449924382841'),
-      new StringSelectMenuOptionBuilder().setLabel('Claims').setDescription('Reclama premios de sorteos.').setValue('Claims').setEmoji('1551958774414049431'),
-      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para media.').setValue('Media').setEmoji('1373451286367830248')
+      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Recibe soporte general.').setValue('Soporte').setEmoji('1587168111117869197'),
+      new StringSelectMenuOptionBuilder().setLabel('Boosts').setDescription('Reclama tus recompensas por boostear.').setValue('Boosts').setEmoji('1587168089374597243'),
+      new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1587108300800008344'),
+      new StringSelectMenuOptionBuilder().setLabel('Servidores').setDescription('Soporte de MineBack y KrakenMC.').setValue('Servidores').setEmoji('1587168136837341267'),
+      new StringSelectMenuOptionBuilder().setLabel('Claims').setDescription('Reclama premios de sorteos.').setValue('Claims').setEmoji('1587168144970219732'),
+      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para media.').setValue('Media').setEmoji('1587108483034120478')
     );
 
   const panel = new ContainerBuilder()
