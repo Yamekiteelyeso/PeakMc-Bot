@@ -187,7 +187,7 @@ const embedSlashCommand = new SlashCommandBuilder()
       .addChoices(
         { name: '🔴 Rojo PeakMc (#E53935)', value: '#E53935' },
         { name: '🔴 Rojo (#B71C1C)', value: '#B71C1C' },
-        { name: '🔵 Azul (#C62828)', value: '#C62828' },
+        { name: '🔴 Rojo medio (#C62828)', value: '#C62828' },
         { name: '🟡 Amarillo (#FFFF00)', value: '#FFFF00' },
         { name: '🟠 Naranja (#FFA500)', value: '#FFA500' },
         { name: '💖 Rosa (#FF69B4)', value: '#FF69B4' },
@@ -235,15 +235,15 @@ const slashCommands = [
 
 async function publicarPanelTickets(channel) {
   const ticketDescription =
-    `# - ${EMOJI_TICKET_HEADER} \`|\` Tickets PeakMc\\n\\n` +
-    `Bienvenido a los tickets de **PeakMc**\\n\\n` +
-    `Opciones:\\n` +
-    `• Soporte: ${EMOJI_SOPORTE_TEXT}\\n` +
-    `• Dudas: ${EMOJI_DUDAS_TEXT}\\n` +
-    `• Reporte: ${EMOJI_REPORTE_TEXT}\\n` +
-    `• Tienda: ${EMOJI_TIENDA_TEXT}\\n` +
-    `• Media: ${EMOJI_MEDIA_TEXT}\\n` +
-    `• Postulaciones: ${EMOJI_POSTULACIONES_TEXT}\\n\\n` +
+    `# - ${EMOJI_TICKET_HEADER} \`|\` Tickets PeakMc\n\n` +
+    `Bienvenido a los tickets de **PeakMc**\n\n` +
+    `Opciones:\n` +
+    `• Soporte: ${EMOJI_SOPORTE_TEXT}\n` +
+    `• Dudas: ${EMOJI_DUDAS_TEXT}\n` +
+    `• Reporte: ${EMOJI_REPORTE_TEXT}\n` +
+    `• Tienda: ${EMOJI_TIENDA_TEXT}\n` +
+    `• Media: ${EMOJI_MEDIA_TEXT}\n` +
+    `• Postulaciones: ${EMOJI_POSTULACIONES_TEXT}\n\n` +
     `# - ${EMOJI_PELIGRO} Recuerda que abrir ticket sin razón conlleva una sanción`;
 
   const embed = new EmbedBuilder()
@@ -463,7 +463,7 @@ client.on('interactionCreate', async (interaction) => {
       if (!guardarConfig()) {
         return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
       }
-      return interaction.reply({ content: `Canal de bienvenidas configurado: ${channel}\\nLa configuración quedó guardada en config.json.`, ephemeral: true });
+      return interaction.reply({ content: `Canal de bienvenidas configurado: ${channel}\nLa configuración quedó guardada en config.json.`, ephemeral: true });
     }
 
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-boosts') {
@@ -472,7 +472,7 @@ client.on('interactionCreate', async (interaction) => {
       if (!guardarConfig()) {
         return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
       }
-      return interaction.reply({ content: `Canal de anuncios de Boost configurado: ${channel}\\nLa configuración quedó guardada en config.json.`, ephemeral: true });
+      return interaction.reply({ content: `Canal de anuncios de Boost configurado: ${channel}\nLa configuración quedó guardada en config.json.`, ephemeral: true });
     }
 
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-tickets') {
