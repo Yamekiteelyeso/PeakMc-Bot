@@ -117,7 +117,7 @@ const CANAL_EMOJIS = {
   'postulaciones': '📝'
 };
 
-const COLOR_SCRAPBOX = '#00FF00';
+const COLOR_PEAKMC = '#E53935';
 
 // --- 1. PREVENCIÓN ANTI-CRASH GLOBAL EXTENDIDA ---
 process.on('unhandledRejection', (reason, promise) => {
@@ -136,7 +136,7 @@ process.on('uncaughtExceptionMonitor', (err, origin) => {
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.get('/', (req, res) => res.status(200).send('🤖 ScrapBox Bot está activo 24/7.'));
+app.get('/', (req, res) => res.status(200).send('🤖 PeakMc Bot está activo 24/7.'));
 app.listen(PORT, () => console.log(`🌐 Servidor web listo en el puerto ${PORT}`));
 
 setInterval(() => {
@@ -176,9 +176,9 @@ const embedSlashCommand = new SlashCommandBuilder()
       .setDescription('Selecciona un color predeterminado para el embed')
       .setRequired(false)
       .addChoices(
-        { name: '🟢 Verde ScrapBox (#00FF00)', value: '#00FF00' },
-        { name: '🔴 Rojo (#FF0000)', value: '#FF0000' },
-        { name: '🔵 Azul (#0099FF)', value: '#0099FF' },
+        { name: '🟢 Verde PeakMc (#E53935)', value: '#E53935' },
+        { name: '🔴 Rojo (#B71C1C)', value: '#B71C1C' },
+        { name: '🔵 Azul (#C62828)', value: '#C62828' },
         { name: '🟡 Amarillo (#FFFF00)', value: '#FFFF00' },
         { name: '🟠 Naranja (#FFA500)', value: '#FFA500' },
         { name: '💖 Rosa (#FF69B4)', value: '#FF69B4' },
@@ -193,7 +193,7 @@ const embedSlashCommand = new SlashCommandBuilder()
 
 client.once('ready', async () => {
   console.log(`✅ ${client.user.tag} conectado y listo.`);
-  client.user.setActivity('ScrapBox | 24/7 Online', { type: 0 });
+  client.user.setActivity('PeakMc | 24/7 Online', { type: 0 });
 
   if (process.env.DISCORD_TOKEN) {
     try {
@@ -213,7 +213,7 @@ client.once('ready', async () => {
 function crearEmbedBienvenida(member) {
   const icon = member.guild?.iconURL({ extension: 'png' }) || BOT_AVATAR_URL;
   const description = 
-    `# - ${EMOJI_SALUDO} \`|\` Bienvenido a ScrapBox (${member})\n` +
+    `# - ${EMOJI_SALUDO} \`|\` Bienvenido a PeakMc (${member})\n` +
     `¡Esperamos que te la pases bien en este servidor y hagas amigos y nos apoyes a este proyecto!\n\n` +
     `# - ${EMOJI_PELIGRO} \`|\` Recuerda:\n` +
     `> Leer las reglas - https://discord.com/channels/1539514228342267914/1539519676038774794\n` +
@@ -223,7 +223,7 @@ function crearEmbedBienvenida(member) {
 
   return new EmbedBuilder()
     .setDescription(description)
-    .setColor(COLOR_SCRAPBOX)
+    .setColor(COLOR_PEAKMC)
     .setImage(icon)
     .setTimestamp();
 }
@@ -231,7 +231,7 @@ function crearEmbedBienvenida(member) {
 function crearEmbedBoost(member) {
   return new EmbedBuilder()
     .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias ${member} por boostear el servidor, reclama tus recompensas en <#1539559159635116133>`)
-    .setColor(COLOR_SCRAPBOX)
+    .setColor(COLOR_PEAKMC)
     .setThumbnail(member.user.displayAvatarURL({ dynamic: true }))
     .setTimestamp();
 }
@@ -282,8 +282,8 @@ client.on('messageCreate', async (message) => {
       await message.delete().catch(() => {});
 
       const ticketDescription = 
-        `# - ${EMOJI_TICKET_HEADER} \`|\` Tickets ScrapBox\n\n` +
-        `Bienvenido a los tickets de **ScrapBox**\n\n` +
+        `# - ${EMOJI_TICKET_HEADER} \`|\` Tickets PeakMc\n\n` +
+        `Bienvenido a los tickets de **PeakMc**\n\n` +
         `Opciones:\n` +
         `• Soporte: ${EMOJI_SOPORTE_TEXT}\n` +
         `• Dudas: ${EMOJI_DUDAS_TEXT}\n` +
@@ -295,7 +295,7 @@ client.on('messageCreate', async (message) => {
 
       const embed = new EmbedBuilder()
         .setDescription(ticketDescription)
-        .setColor(COLOR_SCRAPBOX)
+        .setColor(COLOR_PEAKMC)
         .setImage(message.guild.iconURL({ extension: 'png' }) || BOT_AVATAR_URL);
 
       const selectMenu = new StringSelectMenuBuilder()
@@ -348,8 +348,8 @@ client.on('messageCreate', async (message) => {
       const embedTop = new EmbedBuilder()
         .setTitle('🏆 Top Staff - Rendimiento y Atenciones')
         .setDescription(description)
-        .setColor(COLOR_SCRAPBOX)
-        .setFooter({ text: 'ScrapBox • Panel Administrativo', iconURL: message.guild.iconURL() || BOT_AVATAR_URL })
+        .setColor(COLOR_PEAKMC)
+        .setFooter({ text: 'PeakMc • Panel Administrativo', iconURL: message.guild.iconURL() || BOT_AVATAR_URL })
         .setTimestamp();
 
       await message.channel.send({ embeds: [embedTop] }).catch(() => {});
@@ -389,7 +389,7 @@ client.on('interactionCreate', async (interaction) => {
       const titulo = interaction.options.getString('titulo');
       const descripcionRaw = interaction.options.getString('descripcion');
       const mensajeTexto = interaction.options.getString('mensaje');
-      const colorInput = interaction.options.getString('color') || COLOR_SCRAPBOX;
+      const colorInput = interaction.options.getString('color') || COLOR_PEAKMC;
       const imagenAttachment = interaction.options.getAttachment('imagen');
 
       if (!titulo && !descripcionRaw && !imagenAttachment) {
@@ -478,12 +478,12 @@ client.on('interactionCreate', async (interaction) => {
 
       const welcomeEmbed = new EmbedBuilder()
         .setTitle(`👋 Bienvenido al Ticket | ${category}`)
-        .setDescription(`Hola ${interaction.user}, gracias por contactar al equipo de **ScrapBox**.\n\n` +
+        .setDescription(`Hola ${interaction.user}, gracias por contactar al equipo de **PeakMc**.\n\n` +
                         `📋 **Información del Formulario:**\n` +
                         `• **Categoría:** ${category}\n` +
                         `• **Nickname:** ${nickname}\n` +
                         `• **Motivo:** ${reason}`)
-        .setColor(COLOR_SCRAPBOX)
+        .setColor(COLOR_PEAKMC)
         .setTimestamp();
 
       const claimButton = new ButtonBuilder().setCustomId('claim_ticket').setLabel('Reclamar Ticket').setEmoji('📌').setStyle(ButtonStyle.Success);
@@ -509,7 +509,7 @@ client.on('interactionCreate', async (interaction) => {
 
       const claimEmbed = new EmbedBuilder()
         .setDescription(`📌 Este ticket ha sido reclamado por ${interaction.user}.`)
-        .setColor(COLOR_SCRAPBOX);
+        .setColor(COLOR_PEAKMC);
 
       const updatedRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(`claimed_by_${interaction.user.id}`).setLabel(`Reclamado por ${interaction.user.username}`).setEmoji('✅').setStyle(ButtonStyle.Secondary).setDisabled(true),
@@ -627,7 +627,7 @@ client.on('interactionCreate', async (interaction) => {
                           `Adjunto encontrarás el historial completo de la conversación.\n\n` +
                           `⭐ **¿Cómo fue tu experiencia?**\n` +
                           `Por favor califica la atención recibida por nuestro equipo de Staff seleccionando una opción abajo:`)
-          .setColor(COLOR_SCRAPBOX)
+          .setColor(COLOR_PEAKMC)
           .setTimestamp();
 
         const ratingMenu = new StringSelectMenuBuilder()
@@ -667,7 +667,7 @@ client.on('interactionCreate', async (interaction) => {
 
       const thanksEmbed = new EmbedBuilder()
         .setDescription(`✨ ¡Gracias por tu calificación de **${ratingVal}⭐**! Nos ayuda a mejorar el servicio.`)
-        .setColor(COLOR_SCRAPBOX);
+        .setColor(COLOR_PEAKMC);
 
       await interaction.update({ 
         embeds: [thanksEmbed], 
