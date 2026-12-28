@@ -438,8 +438,8 @@ function crearEmbedBienvenida(member) {
     `# - ${EMOJI_SALUDO} \`|\` Bienvenido a PeakMc (${member})\n` +
     `¡Esperamos que te la pases bien en este servidor y hagas amigos y nos apoyes a este proyecto!\n\n` +
     `# - ${EMOJI_PELIGRO} \`|\` Recuerda:\n` +
-    `> <:pk_bombillo:1587109297534533693> Leer las reglas - <#1586980749347655771>\\n` +
-    `> <:pk_discord:1587108614706040882> Socializar - <#1586980749557502026>\\n` +
+    `> <:pk_bombillo:1587109297534533693> Leer las reglas - <#1586980749347655771>\n` +
+    `> <:pk_discord:1587108614706040882> Socializar - <#1586980749557502026>\n` +
     `> <:pk_confeti:1587168081480777779> ¡Divertirte!\n\n` +
     `# - ${EMOJI_FIESTA} \`|\` ¡Pasatela bien!`;
 
