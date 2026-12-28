@@ -253,11 +253,11 @@ const EMOJI_BOOST = '<:boost:1539594819796471918>';
 
 const CANAL_EMOJIS = {
   'soporte': '🔧',
-  'dudas': '❓',
-  'reporte': '🚨',
-  'tienda': '🛒',
-  'media': '🎥',
-  'postulaciones': '📝'
+  'boosts': '🚀',
+  'reportes': '🚨',
+  'servidores': '⛏️',
+  'claims': '🎁',
+  'media': '🎥'
 };
 
 const COLOR_PEAKMC = '#E53935';
@@ -354,11 +354,11 @@ const setupTicketsCommand = new SlashCommandBuilder()
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
   .addChannelOption(option => option.setName('canal').setDescription('Canal donde se publicará el panel').addChannelTypes(ChannelType.GuildText).setRequired(true))
   .addChannelOption(option => option.setName('soporte').setDescription('Categoría de canales para Soporte').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
-  .addChannelOption(option => option.setName('dudas').setDescription('Categoría de canales para Dudas').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
-  .addChannelOption(option => option.setName('reporte').setDescription('Categoría de canales para Reportes').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
-  .addChannelOption(option => option.setName('tienda').setDescription('Categoría de canales para Tienda').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('boosts').setDescription('Categoría de canales para Boosts').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('reportes').setDescription('Categoría de canales para Reportes').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('servidores').setDescription('Categoría de canales para Servidores').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('claims').setDescription('Categoría de canales para Claims').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('media').setDescription('Categoría de canales para Media').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
-  .addChannelOption(option => option.setName('postulaciones').setDescription('Categoría de canales para Postulaciones').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addRoleOption(option => option.setName('staff').setDescription('Rol que podrá ver y atender los tickets').setRequired(false));
 
 
@@ -388,12 +388,12 @@ async function publicarPanelTickets(channel) {
     .setCustomId('select_ticket_type')
     .setPlaceholder('Selecciona el motivo de tu ticket...')
     .addOptions(
-      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Ayuda general y problemas técnicos.').setValue('Soporte').setEmoji('1551968523763589280'),
-      new StringSelectMenuOptionBuilder().setLabel('Dudas').setDescription('Preguntas sobre PeakMc y sus modalidades.').setValue('Dudas').setEmoji('1551950449924382841'),
-      new StringSelectMenuOptionBuilder().setLabel('Reporte').setDescription('Reporta jugadores, usuarios o situaciones.').setValue('Reporte').setEmoji('1489410268063600862'),
-      new StringSelectMenuOptionBuilder().setLabel('Tienda').setDescription('Compras, pagos, rangos y recompensas Boost.').setValue('Tienda').setEmoji('1552322330813005876'),
-      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postulaciones para creadores de contenido.').setValue('Media').setEmoji('1373451286367830248'),
-      new StringSelectMenuOptionBuilder().setLabel('Postulaciones').setDescription('Solicitudes para formar parte del equipo.').setValue('Postulaciones').setEmoji('1551958774414049431')
+      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Soporte general y problemas técnicos.').setValue('Soporte').setEmoji('1551968523763589280'),
+      new StringSelectMenuOptionBuilder().setLabel('Boosts').setDescription('Reclama tus recompensas por boostear.').setValue('Boosts').setEmoji('1552322330813005876'),
+      new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1489410268063600862'),
+      new StringSelectMenuOptionBuilder().setLabel('Servidores').setDescription('Soporte de MineBack y KrakenMC.').setValue('Servidores').setEmoji('1551950449924382841'),
+      new StringSelectMenuOptionBuilder().setLabel('Claims').setDescription('Reclama premios de sorteos.').setValue('Claims').setEmoji('1551958774414049431'),
+      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para formar parte del equipo de media.').setValue('Media').setEmoji('1373451286367830248')
     );
 
   const panel = new ContainerBuilder()
@@ -401,7 +401,7 @@ async function publicarPanelTickets(channel) {
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
         '## <:ticket:1552287874043609138> PANEL DE SOPORTE\n' +
-        'Bienvenido al sistema de soporte de **PeakMc**. Estamos aquí para ayudarte con cualquier consulta o problema que tengas.'
+        'Bienvenido al sistema de tickets de **PeakMc**. Estamos aquí para ayudarte con cualquier consulta o problema que puedas tener.'
       )
     )
     .addSeparatorComponents(
@@ -410,17 +410,17 @@ async function publicarPanelTickets(channel) {
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
         '<:llave:1551968523763589280> **Soporte**\n' +
-        'Selecciona esta opción para recibir ayuda general o resolver problemas.\n\n' +
-        '<:minecraft:1551950449924382841> **Dudas**\n' +
-        'Selecciona esta opción si tienes preguntas sobre PeakMc.\n\n' +
+        'Selecciona para recibir soporte general.\n\n' +
+        '<:boost:1552322330813005876> **Boosts**\n' +
+        'Selecciona para reclamar recompensas boosts.\n\n' +
         '<:error:1489410268063600862> **Reportes**\n' +
-        'Selecciona esta opción para reportar jugadores o usuarios.\n\n' +
-        '<:boost:1552322330813005876> **Tienda**\n' +
-        'Selecciona esta opción para consultas de compras, pagos, rangos y recompensas.\n\n' +
+        'Selecciona para realizar un reporte.\n\n' +
+        '<:minecraft:1551950449924382841> **Servidores**\n' +
+        'Selecciona para recibir soporte de MineBack y KrakenMC.\n\n' +
+        '<:gift:1551958774414049431> **Claims**\n' +
+        'Selecciona para reclamar sorteos.\n\n' +
         '<:youtube:1373451286367830248> **Media**\n' +
-        'Selecciona esta opción para postularte como creador de contenido.\n\n' +
-        '<:gift:1551958774414049431> **Postulaciones**\n' +
-        'Selecciona esta opción para solicitar ingreso al equipo.'
+        'Selecciona para postularte a media.'
       )
     )
     .addSeparatorComponents(
@@ -615,7 +615,7 @@ client.on('interactionCreate', async (interaction) => {
 
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-tickets') {
       const panelChannel = interaction.options.getChannel('canal', true);
-      const categoryOptions = ['soporte', 'dudas', 'reporte', 'tienda', 'media', 'postulaciones'];
+      const categoryOptions = ['soporte', 'boosts', 'reportes', 'servidores', 'claims', 'media'];
       config.categoryIds = config.categoryIds || {};
       for (const key of categoryOptions) {
         const selected = interaction.options.getChannel(key);
