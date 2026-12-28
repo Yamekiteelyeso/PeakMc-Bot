@@ -239,14 +239,14 @@ const EMOJI_TIENDA_TEXT = '<:pk_boost:1587168089374597243>';
 const EMOJI_MEDIA_TEXT = '<:pk_youtube:1587108483034120478>';
 const EMOJI_SHOP_TEXT = '<:pk_shop:1587108939277926493>';
 const EMOJI_QUESTION_TEXT = '<:pk_interrogacion:1587171024275775639>';
-const EMOJI_POSTULACIONES_TEXT = '<:pk_regalo:1587168144970219732>';
+const EMOJI_POSTULACIONES_TEXT = '<:pk_alarm:1587168097658474833>';
 
 const EMOJI_SOPORTE_ID = '1587168111117869197';
 const EMOJI_DUDAS_ID = '1587168136837341267';
 const EMOJI_REPORTE_ID = '1587168161579536465';
 const EMOJI_TIENDA_ID = '1587168089374597243';
 const EMOJI_MEDIA_ID = '1587108483034120478';
-const EMOJI_POSTULACIONES_ID = '1587168144970219732';
+const EMOJI_POSTULACIONES_ID = '1587168097658474833';
 
 const EMOJI_SALUDO = '<:pk_saludo:1587171281885995162>';
 const EMOJI_PELIGRO = '<:pk_signo:1587168161579536465>';
@@ -353,6 +353,7 @@ const setupTicketsCommand = new SlashCommandBuilder()
   .addChannelOption(option => option.setName('tienda').setDescription('Categoría de canales para Tienda').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('dudas').setDescription('Categoría de canales para Dudas').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('media').setDescription('Categoría de canales para Media').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('postulaciones').setDescription('Categoría de canales para Postulaciones').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addRoleOption(option => option.setName('staff').setDescription('Rol que podrá ver y atender los tickets').setRequired(false));
 
 
@@ -393,7 +394,8 @@ async function publicarPanelTickets(channel) {
       new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1587168161579536465'),
       new StringSelectMenuOptionBuilder().setLabel('Tienda').setDescription('Consultas y asistencia sobre la tienda.').setValue('Tienda').setEmoji('1587108939277926493'),
       new StringSelectMenuOptionBuilder().setLabel('Dudas').setDescription('Resuelve tus dudas sobre PeakMc.').setValue('Dudas').setEmoji('1587171024275775639'),
-      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para media.').setValue('Media').setEmoji('1587108483034120478')
+      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para media.').setValue('Media').setEmoji('1587108483034120478'),
+      new StringSelectMenuOptionBuilder().setLabel('Postulaciones').setDescription('Envía tu postulación para formar parte del equipo.').setValue('Postulaciones').setEmoji('1587168097658474833')
     );
 
   const panel = new ContainerBuilder()
@@ -408,7 +410,8 @@ async function publicarPanelTickets(channel) {
         '• ' + EMOJI_REPORTE_TEXT + ' **Reporte**\n' +
         '• ' + EMOJI_SHOP_TEXT + ' **Tienda**\n' +
         '• ' + EMOJI_QUESTION_TEXT + ' **Dudas**\n' +
-        '• ' + EMOJI_MEDIA_TEXT + ' **Media**\n\n' +
+        '• ' + EMOJI_MEDIA_TEXT + ' **Media**\n' +
+        '• ' + EMOJI_POSTULACIONES_TEXT + ' **Postulaciones**\n\n' +
         '# - ' + EMOJI_PELIGRO + ' `|` Recuerda que abrir ticket sin razón conlleva una sanción.'
       )
     )
@@ -596,7 +599,8 @@ client.on('interactionCreate', async (interaction) => {
         ['Reportes', 'Tickets - Reportes'],
         ['Tienda', 'Tickets - Tienda'],
         ['Dudas', 'Tickets - Dudas'],
-        ['Media', 'Tickets - Media']
+        ['Media', 'Tickets - Media'],
+        ['Postulaciones', 'Tickets - Postulaciones']
       ];
       const staffRole = interaction.guild.roles.cache.get(PEAKMC_STAFF_ROLE_ID);
       const botMember = interaction.guild.members.me;
@@ -663,7 +667,7 @@ client.on('interactionCreate', async (interaction) => {
 
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-tickets') {
       const panelChannel = interaction.options.getChannel('canal', true);
-      const categoryOptions = ['soporte', 'boosts', 'reportes', 'tienda', 'dudas', 'media'];
+      const categoryOptions = ['soporte', 'boosts', 'reportes', 'tienda', 'dudas', 'media', 'postulaciones'];
       config.categoryIds = config.categoryIds || {};
       // Eliminar categorías antiguas que ya no forman parte del sistema de tickets.
       for (const obsoleteKey of ['Servidores', 'Claims', 'Reclaims', 'servidores', 'claims', 'reclaims']) {
