@@ -958,11 +958,12 @@ client.on('interactionCreate', async (interaction) => {
       const channelName = `${categoryClean}-${usernameClean}`;
       const parentCategoryId = (config.categoryIds && config.categoryIds[category]) ? config.categoryIds[category] : null;
 
+      config.ticketMetadata = config.ticketMetadata || {};
       const ticketChannel = await interaction.guild.channels.create({
         name: channelName,
         type: ChannelType.GuildText,
         parent: parentCategoryId || null,
-        topic: 'peakmc-ticket;owner=' + interaction.user.id + ';category=' + category,
+        topic: 'Ticket privado de PeakMc.',
         permissionOverwrites: [
           { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
           { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] },
@@ -972,6 +973,8 @@ client.on('interactionCreate', async (interaction) => {
         console.error('Error al crear canal:', err);
         return null;
       });
+      config.ticketMetadata[ticketChannel.id] = { owner: interaction.user.id, category };
+      guardarConfig();
 
       if (!ticketChannel) {
         return interaction.editReply({ content: '❌ Hubo un fallo al crear el canal del ticket. Revisa mis permisos.' }).catch(() => {});
@@ -1019,9 +1022,10 @@ client.on('interactionCreate', async (interaction) => {
         new ButtonBuilder().setCustomId('request_close_ticket').setLabel('Cerrar Ticket').setEmoji('1587168161579536465').setStyle(ButtonStyle.Danger)
       );
 
-      const topicParts = (interaction.channel.topic || '').split(';').filter(part => !part.startsWith('claimed='));
-      topicParts.push('claimed=' + interaction.user.id);
-      await interaction.channel.setTopic(topicParts.join(';').slice(0, 1024)).catch(() => {});
+      config.ticketMetadata = config.ticketMetadata || {};
+      config.ticketMetadata[interaction.channel.id] = config.ticketMetadata[interaction.channel.id] || {};
+      config.ticketMetadata[interaction.channel.id].claimed = interaction.user.id;
+      guardarConfig();
       await interaction.update({ components: [updatedRow] }).catch(() => {});
       await interaction.channel.send({ embeds: [claimEmbed] }).catch(() => {});
       return;
@@ -1056,14 +1060,11 @@ client.on('interactionCreate', async (interaction) => {
 
       const channel = interaction.channel;
 
-      const topicData = Object.fromEntries((channel.topic || '').split(';').map(part => {
-        const i = part.indexOf('=');
-        return i > -1 ? [part.slice(0, i), part.slice(i + 1)] : [part, ''];
-      }));
-      const ticketOwnerId = topicData.owner || channel.permissionOverwrites.cache.find(
+      const ticketMetadata = config.ticketMetadata?.[channel.id] || {};
+      const ticketOwnerId = ticketMetadata.owner || channel.permissionOverwrites.cache.find(
         p => p.type === 1 && p.id !== client.user.id && p.allow.has(PermissionFlagsBits.ViewChannel)
       )?.id || null;
-      const claimedStaffId = topicData.claimed || interaction.user.id;
+      const claimedStaffId = ticketMetadata.claimed || interaction.user.id;
       sumarTicketCerrado(claimedStaffId, channel.id);
       const ticketOwner = ticketOwnerId ? await interaction.guild.members.fetch(ticketOwnerId).catch(() => null) : null;
 
