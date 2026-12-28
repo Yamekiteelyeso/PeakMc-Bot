@@ -664,20 +664,32 @@ client.on('interactionCreate', async (interaction) => {
 
       const nicknameInput = new TextInputBuilder()
         .setCustomId('ticket_nickname')
-        .setLabel('Nickname (In-Game / Discord):')
+        .setLabel('Tu nickname (In-Game):')
         .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Ej: ScrapPlayer')
+        .setPlaceholder('Ej: PeakPlayer')
         .setRequired(true);
+
+      const reportedNicknameInput = selectedCategory === 'Reportes'
+        ? new TextInputBuilder()
+            .setCustomId('reported_nickname')
+            .setLabel('Nickname del usuario reportado:')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('Ej: PeakPlayer')
+            .setRequired(true)
+        : null;
 
       const reasonInput = new TextInputBuilder()
         .setCustomId('ticket_reason')
         .setLabel('Motivo del ticket:')
         .setStyle(TextInputStyle.Paragraph)
-        .setPlaceholder('Explica detalladamente en qué te podemos ayudar...')
+        .setPlaceholder(selectedCategory === 'Reportes'
+          ? 'Explica detalladamente el motivo del reporte y qué ocurrió...'
+          : 'Explica detalladamente en qué te podemos ayudar...')
         .setRequired(true);
 
       modal.addComponents(
         new ActionRowBuilder().addComponents(nicknameInput),
+        ...(reportedNicknameInput ? [new ActionRowBuilder().addComponents(reportedNicknameInput)] : []),
         new ActionRowBuilder().addComponents(reasonInput)
       );
 
@@ -691,6 +703,9 @@ client.on('interactionCreate', async (interaction) => {
 
       const category = interaction.customId.replace('ticket_modal_', '');
       const nickname = interaction.fields.getTextInputValue('ticket_nickname');
+      const reportedNickname = category === 'Reportes'
+        ? interaction.fields.getTextInputValue('reported_nickname')
+        : null;
       const reason = interaction.fields.getTextInputValue('ticket_reason');
       const usernameClean = interaction.user.username.toLowerCase().replace(/[^a-z0-9]/g, '');
       const categoryClean = category.toLowerCase();
@@ -723,6 +738,7 @@ client.on('interactionCreate', async (interaction) => {
                         `${'<:pk_mensaje:1587171041887912079>'} **Información del Formulario:**\n` +
                         `• **Categoría:** ${category}\n` +
                         `• **Nickname:** ${nickname}\n` +
+                        (reportedNickname ? `• **Usuario reportado:** ${reportedNickname}\n` : '') +
                         `• **Motivo:** ${reason}`)
         .setColor(COLOR_PEAKMC)
         .setTimestamp();
