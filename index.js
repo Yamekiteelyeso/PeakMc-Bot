@@ -357,8 +357,6 @@ const setupTicketsCommand = new SlashCommandBuilder()
   .addChannelOption(option => option.setName('soporte').setDescription('Categoría de canales para Soporte').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('boosts').setDescription('Categoría de canales para Boosts').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('reportes').setDescription('Categoría de canales para Reportes').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
-  .addChannelOption(option => option.setName('servidores').setDescription('Categoría de canales para Servidores').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
-  .addChannelOption(option => option.setName('claims').setDescription('Categoría de canales para Claims').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('media').setDescription('Categoría de canales para Media').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addRoleOption(option => option.setName('staff').setDescription('Rol que podrá ver y atender los tickets').setRequired(false));
 
@@ -392,8 +390,6 @@ async function publicarPanelTickets(channel) {
       new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Recibe soporte general.').setValue('Soporte').setEmoji('1587168111117869197'),
       new StringSelectMenuOptionBuilder().setLabel('Boosts').setDescription('Reclama tus recompensas por boostear.').setValue('Boosts').setEmoji('1587168089374597243'),
       new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1587168161579536465'),
-      new StringSelectMenuOptionBuilder().setLabel('Servidores').setDescription('Soporte de MineBack y KrakenMC.').setValue('Servidores').setEmoji('1587168136837341267'),
-      new StringSelectMenuOptionBuilder().setLabel('Claims').setDescription('Reclama premios de sorteos.').setValue('Claims').setEmoji('1587168144970219732'),
       new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para media.').setValue('Media').setEmoji('1587108483034120478')
     );
 
@@ -407,8 +403,6 @@ async function publicarPanelTickets(channel) {
         '• ' + EMOJI_SOPORTE_TEXT + ' **Soporte**\n' +
         '• ' + EMOJI_TIENDA_TEXT + ' **Boosts**\n' +
         '• ' + EMOJI_REPORTE_TEXT + ' **Reporte**\n' +
-        '• ' + EMOJI_DUDAS_TEXT + ' **Servidores**\n' +
-        '• ' + EMOJI_POSTULACIONES_TEXT + ' **Claims**\n' +
         '• ' + EMOJI_MEDIA_TEXT + ' **Media**\n\n' +
         '# - ' + EMOJI_PELIGRO + ' `|` Recuerda que abrir ticket sin razón conlleva una sanción.'
       )
@@ -594,7 +588,7 @@ client.on('interactionCreate', async (interaction) => {
 
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-tickets') {
       const panelChannel = interaction.options.getChannel('canal', true);
-      const categoryOptions = ['soporte', 'boosts', 'reportes', 'servidores', 'claims', 'media'];
+      const categoryOptions = ['soporte', 'boosts', 'reportes', 'media'];
       config.categoryIds = config.categoryIds || {};
       for (const key of categoryOptions) {
         const selected = interaction.options.getChannel(key);
