@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const { 
   Client, 
   GatewayIntentBits, 
@@ -18,16 +20,27 @@ const {
   Routes
 } = require('discord.js');
 const express = require('express');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-// Intentar cargar config.json de manera segura
+// Configuración persistente: se guarda en config.json junto al bot.
+const CONFIG_FILE = path.join(__dirname, 'config.json');
 let config = {};
 try {
-  config = require('./config.json');
+  if (fs.existsSync(CONFIG_FILE)) config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
 } catch (e) {
-  console.warn('⚠️ No se encontró config.json o está mal formado. Usando objeto vacío.');
+  console.error('No se pudo leer config.json:', e);
+  config = {};
+}
+
+function guardarConfig() {
+  try {
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf8');
+    return true;
+  } catch (error) {
+    console.error('No se pudo guardar config.json:', error);
+    return false;
+  }
 }
 
 // --- ARCHIVO Y FUNCIONES PARA REGISTRO DE TOP STAFF Y CALIFICACIONES ---
@@ -136,14 +149,10 @@ process.on('uncaughtExceptionMonitor', (err, origin) => {
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.get('/', (req, res) => res.status(200).send('🤖 PeakMc Bot está activo 24/7.'));
-app.listen(PORT, () => console.log(`🌐 Servidor web listo en el puerto ${PORT}`));
-
-setInterval(() => {
-  if (process.env.RAILWAY_STATIC_URL) {
-    http.get(`http://${process.env.RAILWAY_STATIC_URL}`, () => {}).on('error', () => {});
-  }
-}, 300000);
+app.get('/', (req, res) => res.status(200).send('PeakMc Bot está en línea.'));
+if (process.env.PORT) {
+  app.listen(PORT, () => console.log(`Servidor HTTP listo en el puerto ${PORT}`));
+}
 
 // --- 3. INICIALIZACIÓN DEL BOT ---
 const client = new Client({
@@ -191,6 +200,75 @@ const embedSlashCommand = new SlashCommandBuilder()
       .setDescription('Adjunta la foto o banner directamente desde tu dispositivo')
       .setRequired(false));
 
+
+const setupBienvenidasCommand = new SlashCommandBuilder()
+  .setName('setup-bienvenidas')
+  .setDescription('Configura el canal donde se enviarán las bienvenidas.')
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+  .addChannelOption(option => option.setName('canal').setDescription('Canal de bienvenida').addChannelTypes(ChannelType.GuildText).setRequired(true));
+
+const setupBoostsCommand = new SlashCommandBuilder()
+  .setName('setup-boosts')
+  .setDescription('Configura el canal donde se anunciarán los Boosts.')
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+  .addChannelOption(option => option.setName('canal').setDescription('Canal de anuncios de Boost').addChannelTypes(ChannelType.GuildText).setRequired(true));
+
+const setupTicketsCommand = new SlashCommandBuilder()
+  .setName('setup-tickets')
+  .setDescription('Configura y publica el panel de tickets de PeakMc.')
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+  .addChannelOption(option => option.setName('canal').setDescription('Canal donde se publicará el panel').addChannelTypes(ChannelType.GuildText).setRequired(true))
+  .addChannelOption(option => option.setName('soporte').setDescription('Categoría de canales para Soporte').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('dudas').setDescription('Categoría de canales para Dudas').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('reporte').setDescription('Categoría de canales para Reportes').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('tienda').setDescription('Categoría de canales para Tienda').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('media').setDescription('Categoría de canales para Media').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('postulaciones').setDescription('Categoría de canales para Postulaciones').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addRoleOption(option => option.setName('staff').setDescription('Rol que podrá ver y atender los tickets').setRequired(false));
+
+const slashCommands = [
+  embedSlashCommand,
+  setupBienvenidasCommand,
+  setupBoostsCommand,
+  setupTicketsCommand
+];
+
+async function publicarPanelTickets(channel) {
+  const ticketDescription =
+    `# - ${EMOJI_TICKET_HEADER} \`|\` Tickets PeakMc\\n\\n` +
+    `Bienvenido a los tickets de **PeakMc**\\n\\n` +
+    `Opciones:\\n` +
+    `• Soporte: ${EMOJI_SOPORTE_TEXT}\\n` +
+    `• Dudas: ${EMOJI_DUDAS_TEXT}\\n` +
+    `• Reporte: ${EMOJI_REPORTE_TEXT}\\n` +
+    `• Tienda: ${EMOJI_TIENDA_TEXT}\\n` +
+    `• Media: ${EMOJI_MEDIA_TEXT}\\n` +
+    `• Postulaciones: ${EMOJI_POSTULACIONES_TEXT}\\n\\n` +
+    `# - ${EMOJI_PELIGRO} Recuerda que abrir ticket sin razón conlleva una sanción`;
+
+  const embed = new EmbedBuilder()
+    .setDescription(ticketDescription)
+    .setColor(COLOR_PEAKMC)
+    .setImage(channel.guild.iconURL({ extension: 'png' }) || BOT_AVATAR_URL);
+
+  const selectMenu = new StringSelectMenuBuilder()
+    .setCustomId('select_ticket_type')
+    .setPlaceholder('Elige la categoría de tu consulta...')
+    .addOptions(
+      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Problemas técnicos o errores.').setValue('Soporte').setEmoji(EMOJI_SOPORTE_ID),
+      new StringSelectMenuOptionBuilder().setLabel('Dudas').setDescription('Preguntas generales sobre el servidor.').setValue('Dudas').setEmoji(EMOJI_DUDAS_ID),
+      new StringSelectMenuOptionBuilder().setLabel('Reporte').setDescription('Reportar jugadores o usuarios.').setValue('Reporte').setEmoji(EMOJI_REPORTE_ID),
+      new StringSelectMenuOptionBuilder().setLabel('Tienda').setDescription('Consultas sobre rangos, pagos o compras.').setValue('Tienda').setEmoji(EMOJI_TIENDA_ID),
+      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Solicitudes de rango Media/Creador de contenido.').setValue('Media').setEmoji(EMOJI_MEDIA_ID),
+      new StringSelectMenuOptionBuilder().setLabel('Postulaciones').setDescription('Postulaciones para el equipo de Staff.').setValue('Postulaciones').setEmoji(EMOJI_POSTULACIONES_ID)
+    );
+
+  await channel.send({
+    embeds: [embed],
+    components: [new ActionRowBuilder().addComponents(selectMenu)]
+  });
+}
+
 client.once('ready', async () => {
   console.log(`✅ ${client.user.tag} conectado y listo.`);
   client.user.setActivity('PeakMc | 24/7 Online', { type: 0 });
@@ -200,9 +278,9 @@ client.once('ready', async () => {
       const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
       await rest.put(
         Routes.applicationCommands(client.user.id),
-        { body: [embedSlashCommand.toJSON()] }
+        { body: slashCommands.map(command => command.toJSON()) }
       );
-      console.log('✅ Slash Command /embed registrado globalmente.');
+      console.log('✅ Comandos /embed y /setup registrados globalmente.');
     } catch (error) {
       console.error('❌ Error registrando Slash Commands:', error);
     }
@@ -378,6 +456,48 @@ client.on('messageCreate', async (message) => {
 // --- INTERACCIONES ---
 client.on('interactionCreate', async (interaction) => {
   try {
+    // CONFIGURACIÓN DESDE SLASH COMMANDS
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-bienvenidas') {
+      const channel = interaction.options.getChannel('canal', true);
+      config.welcomeChannelId = channel.id;
+      if (!guardarConfig()) {
+        return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
+      }
+      return interaction.reply({ content: `Canal de bienvenidas configurado: ${channel}\\nLa configuración quedó guardada en config.json.`, ephemeral: true });
+    }
+
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-boosts') {
+      const channel = interaction.options.getChannel('canal', true);
+      config.boostChannelId = channel.id;
+      if (!guardarConfig()) {
+        return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
+      }
+      return interaction.reply({ content: `Canal de anuncios de Boost configurado: ${channel}\\nLa configuración quedó guardada en config.json.`, ephemeral: true });
+    }
+
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-tickets') {
+      const panelChannel = interaction.options.getChannel('canal', true);
+      const categoryOptions = ['soporte', 'dudas', 'reporte', 'tienda', 'media', 'postulaciones'];
+      config.categoryIds = config.categoryIds || {};
+      for (const key of categoryOptions) {
+        const selected = interaction.options.getChannel(key);
+        if (selected) config.categoryIds[key.charAt(0).toUpperCase() + key.slice(1)] = selected.id;
+      }
+      const staffRole = interaction.options.getRole('staff');
+      if (staffRole) config.staffRoleId = staffRole.id;
+      config.ticketPanelChannelId = panelChannel.id;
+      if (!guardarConfig()) {
+        return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
+      }
+      try {
+        await publicarPanelTickets(panelChannel);
+        return interaction.reply({ content: `Panel de tickets publicado en ${panelChannel}. La configuración quedó guardada en config.json.`, ephemeral: true });
+      } catch (error) {
+        console.error('Error publicando panel de tickets:', error);
+        return interaction.reply({ content: 'La configuración se guardó, pero no pude publicar el panel. Revisa mis permisos para ver y enviar mensajes en ese canal.', ephemeral: true });
+      }
+    }
+
     // 1. SLASH COMMAND EMBED
     if (interaction.isChatInputCommand() && interaction.commandName === 'embed') {
       if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
@@ -465,7 +585,8 @@ client.on('interactionCreate', async (interaction) => {
         parent: parentCategoryId || null,
         permissionOverwrites: [
           { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-          { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles] }
+          { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] },
+          ...(config.staffRoleId ? [{ id: config.staffRoleId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles] }] : [])
         ]
       }).catch(err => {
         console.error('Error al crear canal:', err);
@@ -492,7 +613,7 @@ client.on('interactionCreate', async (interaction) => {
       const row = new ActionRowBuilder().addComponents(claimButton, closeButton);
 
       await ticketChannel.send({
-        content: `${interaction.user} <@&1539563506268119081>`,
+        content: config.staffRoleId ? `${interaction.user} <@&${config.staffRoleId}>` : `${interaction.user}`,
         embeds: [welcomeEmbed],
         components: [row]
       }).catch(() => {});
