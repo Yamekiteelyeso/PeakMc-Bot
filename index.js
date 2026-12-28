@@ -231,25 +231,25 @@ function crearEmbedTopStaff(guild) {
 // --- CONFIGURACIÓN DE APARIENCIA Y EMOJIS ---
 const BOT_AVATAR_URL = "https://cdn.discordapp.com/embed/avatars/0.png";
 
-const EMOJI_TICKET_HEADER = '<:pk_boton:1587168170630979736>';
+const EMOJI_TICKET_HEADER = '<:pk_tickets:1587171064537161818>';
 const EMOJI_SOPORTE_TEXT = '<:pk_ajustes:1587168111117869197>';
 const EMOJI_DUDAS_TEXT = '<:pk_world:1587168136837341267>';
-const EMOJI_REPORTE_TEXT = '<:pk_calavera:1587108300800008344>';
-const EMOJI_TIENDA_TEXT = '<:pk_boost1:1587168089374597243>';
+const EMOJI_REPORTE_TEXT = '<:pk_signo:1587168161579536465>';
+const EMOJI_TIENDA_TEXT = '<:pk_boost:1587168089374597243>';
 const EMOJI_MEDIA_TEXT = '<:pk_youtube:1587108483034120478>';
 const EMOJI_POSTULACIONES_TEXT = '<:pk_regalo:1587168144970219732>';
 
 const EMOJI_SOPORTE_ID = '1587168111117869197';
 const EMOJI_DUDAS_ID = '1587168136837341267';
-const EMOJI_REPORTE_ID = '1587108300800008344';
+const EMOJI_REPORTE_ID = '1587168161579536465';
 const EMOJI_TIENDA_ID = '1587168089374597243';
 const EMOJI_MEDIA_ID = '1587108483034120478';
 const EMOJI_POSTULACIONES_ID = '1587168144970219732';
 
-const EMOJI_SALUDO = '<:saludo:1539592517677351083>';
+const EMOJI_SALUDO = '<:pk_saludo:1587171281885995162>';
 const EMOJI_PELIGRO = '<:pk_signo:1587168161579536465>';
-const EMOJI_FIESTA = '<:fiesta:1539590495662112798>';
-const EMOJI_BOOST = '<:boost:1539594819796471918>';
+const EMOJI_FIESTA = '<:pk_fiesta:1587171290538709133>';
+const EMOJI_BOOST = '<:pk_boost:1587168089374597243>';
 
 const CANAL_EMOJIS = {
   'soporte': '🔧',
@@ -391,7 +391,7 @@ async function publicarPanelTickets(channel) {
     .addOptions(
       new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Recibe soporte general.').setValue('Soporte').setEmoji('1587168111117869197'),
       new StringSelectMenuOptionBuilder().setLabel('Boosts').setDescription('Reclama tus recompensas por boostear.').setValue('Boosts').setEmoji('1587168089374597243'),
-      new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1587108300800008344'),
+      new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1587168161579536465'),
       new StringSelectMenuOptionBuilder().setLabel('Servidores').setDescription('Soporte de MineBack y KrakenMC.').setValue('Servidores').setEmoji('1587168136837341267'),
       new StringSelectMenuOptionBuilder().setLabel('Claims').setDescription('Reclama premios de sorteos.').setValue('Claims').setEmoji('1587168144970219732'),
       new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para media.').setValue('Media').setEmoji('1587108483034120478')
@@ -701,8 +701,7 @@ client.on('interactionCreate', async (interaction) => {
       const usernameClean = interaction.user.username.toLowerCase().replace(/[^a-z0-9]/g, '');
       const categoryClean = category.toLowerCase();
 
-      const categoryEmoji = CANAL_EMOJIS[categoryClean] || '📌';
-      const channelName = `${categoryEmoji}│${categoryClean}-${usernameClean}`;
+      const channelName = `${categoryClean}-${usernameClean}`;
       const parentCategoryId = (config.categoryIds && config.categoryIds[category]) ? config.categoryIds[category] : null;
 
       const ticketChannel = await interaction.guild.channels.create({
@@ -725,17 +724,17 @@ client.on('interactionCreate', async (interaction) => {
       }
 
       const welcomeEmbed = new EmbedBuilder()
-        .setTitle(`👋 Bienvenido al Ticket | ${category}`)
+        .setTitle(`${EMOJI_SALUDO} Bienvenido al Ticket | ${category}`)
         .setDescription(`Hola ${interaction.user}, gracias por contactar al equipo de **PeakMc**.\n\n` +
-                        `📋 **Información del Formulario:**\n` +
+                        `${'<:pk_mensaje:1587171041887912079>'} **Información del Formulario:**\n` +
                         `• **Categoría:** ${category}\n` +
                         `• **Nickname:** ${nickname}\n` +
                         `• **Motivo:** ${reason}`)
         .setColor(COLOR_PEAKMC)
         .setTimestamp();
 
-      const claimButton = new ButtonBuilder().setCustomId('claim_ticket').setLabel('Reclamar Ticket').setEmoji('📌').setStyle(ButtonStyle.Success);
-      const closeButton = new ButtonBuilder().setCustomId('request_close_ticket').setLabel('Cerrar Ticket').setEmoji('🔒').setStyle(ButtonStyle.Danger);
+      const claimButton = new ButtonBuilder().setCustomId('claim_ticket').setLabel('Reclamar Ticket').setEmoji('1587109598652014734').setStyle(ButtonStyle.Success);
+      const closeButton = new ButtonBuilder().setCustomId('request_close_ticket').setLabel('Cerrar Ticket').setEmoji('1587168161579536465').setStyle(ButtonStyle.Danger);
 
       const row = new ActionRowBuilder().addComponents(claimButton, closeButton);
 
@@ -757,11 +756,11 @@ client.on('interactionCreate', async (interaction) => {
       }
 
       const claimEmbed = new EmbedBuilder()
-        .setDescription(`📌 Este ticket ha sido reclamado por ${interaction.user}.`)
+         .setDescription(`${'<:pk_control:1587171033029279966>'} Este ticket ha sido reclamado por ${interaction.user}.`)
         .setColor(COLOR_PEAKMC);
 
       const updatedRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`claimed_by_${interaction.user.id}`).setLabel(`Reclamado por ${interaction.user.username}`).setEmoji('✅').setStyle(ButtonStyle.Secondary).setDisabled(true),
+        new ButtonBuilder().setCustomId(`claimed_by_${interaction.user.id}`).setLabel(`Reclamado por ${interaction.user.username}`).setEmoji('1587168128004005962').setStyle(ButtonStyle.Secondary).setDisabled(true),
         new ButtonBuilder().setCustomId('request_close_ticket').setLabel('Cerrar Ticket').setEmoji('🔒').setStyle(ButtonStyle.Danger)
       );
 
@@ -781,7 +780,7 @@ client.on('interactionCreate', async (interaction) => {
       }
 
       const confirmEmbed = new EmbedBuilder()
-        .setTitle('⚠️ ¿Deseas cerrar este ticket?')
+        .setTitle(`${EMOJI_PELIGRO} ¿Deseas cerrar este ticket?`)
         .setDescription('Al confirmar, se guardará el registro de la conversación, se le enviará la transcripción al usuario y el canal será eliminado.')
         .setColor('#FF9900');
 
@@ -915,7 +914,7 @@ client.on('interactionCreate', async (interaction) => {
         }
         if (speakerChunk) speakerFields.push({ name: speakerFields.length === 0 ? 'Mensajes por persona' : 'Mensajes por persona (continuación)', value: speakerChunk });
         if (speakerFields.length === 0) speakerFields.push({ name: 'Mensajes por persona', value: 'No se registraron mensajes de usuarios.' });
-        const logEmbed = new EmbedBuilder().setTitle('📁 Ticket cerrado · PeakMc').setColor(COLOR_PEAKMC)
+        const logEmbed = new EmbedBuilder().setTitle(`${'<:pk_tickets:1587171064537161818>'} Ticket cerrado · PeakMc`).setColor(COLOR_PEAKMC)
           .addFields(
             { name: 'Ticket', value: channel.name.slice(0, 1024), inline: true },
             { name: 'Usuario que abrió', value: ticketOwner ? ticketOwner.toString() : (ticketOwnerId ? '<@' + ticketOwnerId + '>' : 'No identificado'), inline: true },
@@ -968,7 +967,7 @@ client.on('interactionCreate', async (interaction) => {
       const saved = agregarCalificacion(staffId, ratingVal, ticketId);
 
       const thanksEmbed = new EmbedBuilder()
-        .setDescription(saved ? `¡Gracias por tu calificación de **${ratingVal}⭐**! Nos ayuda a mejorar el servicio.` : 'Esta valoración ya fue registrada o no se pudo guardar. Gracias por tu tiempo.')
+        .setDescription(saved ? `${'<:pk_confeti:1587168081480777779>'} ¡Gracias por tu calificación de **${ratingVal}/5**! Nos ayuda a mejorar el servicio.` : 'Esta valoración ya fue registrada o no se pudo guardar. Gracias por tu tiempo.')
         .setColor(COLOR_PEAKMC);
 
       await interaction.update({ 
