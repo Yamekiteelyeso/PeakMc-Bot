@@ -386,51 +386,34 @@ const slashCommands = [
 async function publicarPanelTickets(channel) {
   const selectMenu = new StringSelectMenuBuilder()
     .setCustomId('select_ticket_type')
-    .setPlaceholder('Selecciona el motivo de tu ticket...')
+    .setPlaceholder('Selecciona una opción para abrir tu ticket...')
     .addOptions(
-      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Soporte general y problemas técnicos.').setValue('Soporte').setEmoji('1551968523763589280'),
+      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Recibe soporte general.').setValue('Soporte').setEmoji('1551968523763589280'),
       new StringSelectMenuOptionBuilder().setLabel('Boosts').setDescription('Reclama tus recompensas por boostear.').setValue('Boosts').setEmoji('1552322330813005876'),
       new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1489410268063600862'),
       new StringSelectMenuOptionBuilder().setLabel('Servidores').setDescription('Soporte de MineBack y KrakenMC.').setValue('Servidores').setEmoji('1551950449924382841'),
       new StringSelectMenuOptionBuilder().setLabel('Claims').setDescription('Reclama premios de sorteos.').setValue('Claims').setEmoji('1551958774414049431'),
-      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para formar parte del equipo de media.').setValue('Media').setEmoji('1373451286367830248')
+      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para media.').setValue('Media').setEmoji('1373451286367830248')
     );
 
   const panel = new ContainerBuilder()
     .setAccentColor(parseInt(COLOR_PEAKMC.replace('#', ''), 16))
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
-        '## <:ticket:1552287874043609138> PANEL DE SOPORTE\n' +
-        'Bienvenido al sistema de tickets de **PeakMc**. Estamos aquí para ayudarte con cualquier consulta o problema que puedas tener.'
+        '# - ' + EMOJI_TICKET_HEADER + ' `|` Tickets PeakMc\\n\\n' +
+        'Bienvenido a los tickets de **PeakMc**\\n\\n' +
+        '**Opciones:**\\n' +
+        '• ' + EMOJI_SOPORTE_TEXT + ' **Soporte**\\n' +
+        '• ' + EMOJI_TIENDA_TEXT + ' **Boosts**\\n' +
+        '• ' + EMOJI_REPORTE_TEXT + ' **Reporte**\\n' +
+        '• ' + EMOJI_DUDAS_TEXT + ' **Servidores**\\n' +
+        '• ' + EMOJI_POSTULACIONES_TEXT + ' **Claims**\\n' +
+        '• ' + EMOJI_MEDIA_TEXT + ' **Media**\\n\\n' +
+        '# - ' + EMOJI_PELIGRO + ' `|` Recuerda que abrir ticket sin razón conlleva una sanción.'
       )
     )
     .addSeparatorComponents(
       new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Large)
-    )
-    .addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(
-        '<:llave:1551968523763589280> **Soporte**\n' +
-        'Selecciona para recibir soporte general.\n\n' +
-        '<:boost:1552322330813005876> **Boosts**\n' +
-        'Selecciona para reclamar recompensas boosts.\n\n' +
-        '<:error:1489410268063600862> **Reportes**\n' +
-        'Selecciona para realizar un reporte.\n\n' +
-        '<:minecraft:1551950449924382841> **Servidores**\n' +
-        'Selecciona para recibir soporte de MineBack y KrakenMC.\n\n' +
-        '<:gift:1551958774414049431> **Claims**\n' +
-        'Selecciona para reclamar sorteos.\n\n' +
-        '<:youtube:1373451286367830248> **Media**\n' +
-        'Selecciona para postularte a media.'
-      )
-    )
-    .addSeparatorComponents(
-      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Large)
-    )
-    .addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(
-        'Selecciona una categoría en el menú inferior para abrir tu ticket.\n\n' +
-        '<:error:1489410268063600862> **Importante:** evita abrir tickets sin motivo o duplicados. El mal uso del sistema puede conllevar sanciones.'
-      )
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(selectMenu)
