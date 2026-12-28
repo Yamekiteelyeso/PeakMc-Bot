@@ -229,11 +229,19 @@ const setupTicketsCommand = new SlashCommandBuilder()
   .addChannelOption(option => option.setName('postulaciones').setDescription('Categoría de canales para Postulaciones').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addRoleOption(option => option.setName('staff').setDescription('Rol que podrá ver y atender los tickets').setRequired(false));
 
+
+const setupTicketLogsCommand = new SlashCommandBuilder()
+  .setName('setup-ticketlogs')
+  .setDescription('Configura el canal donde se enviarán los registros y transcripciones de tickets.')
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+  .addChannelOption(option => option.setName('canal').setDescription('Canal para logs y transcripciones').addChannelTypes(ChannelType.GuildText).setRequired(true));
+
 const slashCommands = [
   embedSlashCommand,
   setupBienvenidasCommand,
   setupBoostsCommand,
-  setupTicketsCommand
+  setupTicketsCommand,
+  setupTicketLogsCommand
 ];
 
 async function publicarPanelTickets(channel) {
@@ -484,6 +492,16 @@ client.on('interactionCreate', async (interaction) => {
       return interaction.reply({ content: `Canal de anuncios de Boost configurado: ${channel}\nLa configuración quedó guardada en config.json.`, ephemeral: true });
     }
 
+
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-ticketlogs') {
+      const channel = interaction.options.getChannel('canal', true);
+      config.ticketLogsChannelId = channel.id;
+      if (!guardarConfig()) {
+        return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
+      }
+      return interaction.reply({ content: 'Canal de logs y transcripciones configurado: ' + channel + '. La configuración quedó guardada en config.json.', ephemeral: true });
+    }
+
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-tickets') {
       const panelChannel = interaction.options.getChannel('canal', true);
       const categoryOptions = ['soporte', 'dudas', 'reporte', 'tienda', 'media', 'postulaciones'];
@@ -592,6 +610,7 @@ client.on('interactionCreate', async (interaction) => {
         name: channelName,
         type: ChannelType.GuildText,
         parent: parentCategoryId || null,
+        topic: 'peakmc-ticket;owner=' + interaction.user.id + ';category=' + category,
         permissionOverwrites: [
           { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
           { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] },
@@ -646,6 +665,9 @@ client.on('interactionCreate', async (interaction) => {
         new ButtonBuilder().setCustomId('request_close_ticket').setLabel('Cerrar Ticket').setEmoji('🔒').setStyle(ButtonStyle.Danger)
       );
 
+      const topicParts = (interaction.channel.topic || '').split(';').filter(part => !part.startsWith('claimed='));
+      topicParts.push('claimed=' + interaction.user.id);
+      await interaction.channel.setTopic(topicParts.join(';').slice(0, 1024)).catch(() => {});
       await interaction.update({ components: [updatedRow] }).catch(() => {});
       await interaction.channel.send({ embeds: [claimEmbed] }).catch(() => {});
       return;
@@ -680,106 +702,142 @@ client.on('interactionCreate', async (interaction) => {
 
       const channel = interaction.channel;
 
-      let claimedStaffId = interaction.user.id;
-      try {
-        const fetchedMsgs = await channel.messages.fetch({ limit: 10 }).catch(() => null);
-        if (fetchedMsgs) {
-          const firstMsg = fetchedMsgs.find(m => m.components && m.components.length > 0);
-          if (firstMsg) {
-            const claimBtn = firstMsg.components[0]?.components?.find(c => c.customId?.startsWith('claimed_by_'));
-            if (claimBtn) {
-              claimedStaffId = claimBtn.customId.replace('claimed_by_', '');
-            }
-          }
-        }
-      } catch (e) {
-        console.error('Error buscando staff reclamante:', e);
-      }
-
-      sumarTicketCerrado(claimedStaffId);
-
-      await interaction.update({ content: '🔒 Generando transcript y cerrando el ticket...', embeds: [], components: [] }).catch(() => {});
-
-      const ticketOwnerOverwrite = channel.permissionOverwrites.cache.find(
+      const topicData = Object.fromEntries((channel.topic || '').split(';').map(part => {
+        const i = part.indexOf('=');
+        return i > -1 ? [part.slice(0, i), part.slice(i + 1)] : [part, ''];
+      }));
+      const ticketOwnerId = topicData.owner || channel.permissionOverwrites.cache.find(
         p => p.type === 1 && p.id !== client.user.id && p.allow.has(PermissionFlagsBits.ViewChannel)
-      );
+      )?.id || null;
+      const claimedStaffId = topicData.claimed || interaction.user.id;
+      const ticketOwner = ticketOwnerId ? await interaction.guild.members.fetch(ticketOwnerId).catch(() => null) : null;
 
-      let ticketOwner = null;
-      if (ticketOwnerOverwrite) {
-        ticketOwner = await interaction.guild.members.fetch(ticketOwnerOverwrite.id).catch(() => null);
-      }
+      await interaction.update({ content: '🔒 Generando transcripción HTML y cerrando el ticket...', embeds: [], components: [] }).catch(() => {});
 
       let allMessages = [];
       let lastId;
-
       while (true) {
         const options = { limit: 100 };
         if (lastId) options.before = lastId;
-
         const messages = await channel.messages.fetch(options).catch(() => null);
         if (!messages || messages.size === 0) break;
-
         allMessages.push(...messages.values());
         if (messages.size < 100) break;
         lastId = messages.last().id;
       }
-
       allMessages.reverse();
 
-      let transcriptText = `# Transcripción del Ticket: ${channel.name}\n`;
-      transcriptText += `**Servidor:** ${interaction.guild.name}\n`;
-      transcriptText += `**Fecha de cierre:** ${new Date().toLocaleString()}\n`;
-      transcriptText += `**Cerrado por:** ${interaction.user.tag}\n`;
-      transcriptText += `--------------------------------------------------\n\n`;
-
-      allMessages.forEach(msg => {
-        const time = msg.createdAt.toLocaleString();
-        const author = `${msg.author.tag} (${msg.author.id})`;
-        const content = msg.content || '[Sin texto / Archivo o Embed]';
-        
-        transcriptText += `[${time}] ${author}:\n${content}\n`;
-
-        if (msg.attachments && msg.attachments.size > 0) {
-          msg.attachments.forEach(att => {
-            transcriptText += `📎 Adjunto: ${att.url}\n`;
-          });
+      const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      const format = value => esc(value).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\n/g, '<br>');
+      const speakers = new Map();
+      for (const msg of allMessages) {
+        if (!msg.author.bot) {
+          const item = speakers.get(msg.author.id) || { name: msg.author.tag, count: 0, avatar: msg.author.displayAvatarURL({ extension: 'png', size: 64 }) };
+          item.count++;
+          speakers.set(msg.author.id, item);
         }
-        transcriptText += `\n`;
-      });
+      }
+      const speakerList = [...speakers.entries()].map(([id, data]) => ({ id, ...data })).sort((x, y) => y.count - x.count);
+      const openedAt = channel.createdAt ? channel.createdAt.toLocaleString('es-MX') : 'No disponible';
+      const closedAt = new Date().toLocaleString('es-MX');
+      const ownerText = ticketOwner ? ticketOwner.user.tag + ' (' + ticketOwner.id + ')' : (ticketOwnerId || 'No identificado');
+      const claimant = await client.users.fetch(claimedStaffId).catch(() => null);
+      const claimantText = claimant ? claimant.tag + ' (' + claimant.id + ')' : claimedStaffId;
 
-      const fileBuffer = Buffer.from(transcriptText, 'utf-8');
-      const attachment = new AttachmentBuilder(fileBuffer, { name: `transcript-${channel.name}.md` });
+      const countRows = speakerList.length ? speakerList.map(person =>
+        '<tr><td><img class="avatar" src="' + esc(person.avatar) + '" alt=""></td><td>' + esc(person.name) +
+        '<small>' + esc(person.id) + '</small></td><td class="count">' + person.count + '</td></tr>'
+      ).join('') : '<tr><td colspan="3">No se registraron mensajes de usuarios.</td></tr>';
+
+      const messageCards = allMessages.map(msg => {
+        const avatar = msg.author.displayAvatarURL({ extension: 'png', size: 64 });
+        const content = msg.content ? format(msg.content) : '<span class="muted">Sin texto</span>';
+        const files = [...msg.attachments.values()].map(att => {
+          const url = esc(att.url);
+          const name = esc(att.name || 'Archivo adjunto');
+          if (/\.(png|jpe?g|gif|webp)$/i.test(att.name || att.url)) {
+            return '<a class="attachment image-attachment" href="' + url + '" target="_blank"><img src="' + url + '" alt="' + name + '"><span>' + name + '</span></a>';
+          }
+          return '<a class="attachment" href="' + url + '" target="_blank">📎 ' + name + '</a>';
+        }).join('');
+        const embeds = msg.embeds.map(embed => '<div class="embed-note"><strong>' + esc(embed.title || 'Contenido incrustado') +
+          '</strong>' + (embed.description ? '<p>' + format(embed.description) + '</p>' : '') + '</div>').join('');
+        return '<article class="message"><img class="avatar large" src="' + esc(avatar) + '" alt=""><div class="message-body">' +
+          '<div class="message-head"><strong>' + esc(msg.author.tag) + '</strong><span class="id">' + esc(msg.author.id) +
+          '</span><time>' + esc(msg.createdAt.toLocaleString('es-MX')) + '</time></div><div class="content">' + content +
+          '</div>' + (files ? '<div class="attachments">' + files + '</div>' : '') + embeds + '</div></article>';
+      }).join('\n');
+
+      const html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>Transcripción ' + esc(channel.name) + ' | PeakMc</title><style>' +
+        ':root{color-scheme:dark;--bg:#0b0d12;--panel:#121620;--panel2:#191f2b;--line:#293140;--text:#edf0f5;--muted:#9ba5b5;--red:#e53935}' +
+        '*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#261316 0,#0b0d12 48%);color:var(--text);font:15px/1.6 Inter,Segoe UI,Arial,sans-serif}' +
+        '.wrap{max-width:1100px;margin:36px auto;padding:0 20px}.hero{padding:30px;border:1px solid #54272b;border-radius:18px;background:linear-gradient(135deg,#291417,#151922 70%);box-shadow:0 16px 50px #0006}' +
+        '.brand{color:#ff7772;font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase}.hero h1{margin:8px 0 4px;font-size:clamp(24px,4vw,36px)}.sub,.muted,.id,time{color:var(--muted)}' +
+        '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}.stat,.section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}' +
+        '.stat span{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}.stat strong{display:block;margin-top:5px;overflow-wrap:anywhere}' +
+        '.section{margin:16px 0}.section h2{margin:0 0 14px;font-size:18px}.table{width:100%;border-collapse:collapse}.table td{padding:10px;border-bottom:1px solid var(--line)}' +
+        '.avatar{width:30px;height:30px;border-radius:50%;vertical-align:middle}.avatar.large{width:38px;height:38px}.table small{display:block;color:var(--muted);font-size:11px}.count{text-align:right;font-weight:800;color:#ff7772}' +
+        '.message{display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}.message-body{min-width:0;flex:1}.message-head{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}.message-head time{margin-left:auto;font-size:12px}.content{margin-top:5px;overflow-wrap:anywhere}' +
+        '.content a,.attachment{color:#ff8580}.attachments{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.attachment{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);text-decoration:none}' +
+        '.image-attachment{display:flex;flex-direction:column;align-items:flex-start}.image-attachment img{max-width:min(360px,100%);max-height:260px;border-radius:8px;object-fit:contain}.embed-note{margin-top:9px;padding:10px 13px;border-left:3px solid var(--red);background:var(--panel2);border-radius:4px 9px 9px 4px}.embed-note p{margin:5px 0 0;color:#c8ced8}' +
+        'footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}@media(max-width:600px){.wrap{margin:16px auto;padding:0 12px}.hero{padding:21px}.message-head time{width:100%;margin:0}.section{padding:13px}}' +
+        '</style></head><body><main class="wrap"><header class="hero"><div class="brand">PeakMc · Ticket archive</div><h1>' + esc(channel.name) +
+        '</h1><div class="sub">Transcripción completa de la conversación</div></header><section class="grid">' +
+        '<div class="stat"><span>Usuario que abrió</span><strong>' + esc(ownerText) + '</strong></div>' +
+        '<div class="stat"><span>Staff que reclamó</span><strong>' + esc(claimantText) + '</strong></div>' +
+        '<div class="stat"><span>Abierto</span><strong>' + esc(openedAt) + '</strong></div>' +
+        '<div class="stat"><span>Cerrado</span><strong>' + esc(closedAt) + '</strong></div>' +
+        '<div class="stat"><span>Mensajes registrados</span><strong>' + allMessages.length + '</strong></div>' +
+        '<div class="stat"><span>Personas que hablaron</span><strong>' + speakerList.length + '</strong></div></section>' +
+        '<section class="section"><h2>Actividad por usuario</h2><table class="table"><tbody>' + countRows + '</tbody></table></section>' +
+        '<section class="section"><h2>Conversación</h2>' + (messageCards || '<p class="muted">No hay mensajes para mostrar.</p>') +
+        '</section><footer>PeakMc · Registro de soporte · Generado automáticamente</footer></main></body></html>';
+
+      const safeName = channel.name.replace(/[^a-z0-9-_]/gi, '-').slice(0, 70);
+      const transcriptBuffer = Buffer.from(html, 'utf8');
+      const logChannel = config.ticketLogsChannelId ? await interaction.guild.channels.fetch(config.ticketLogsChannelId).catch(() => null) : null;
+      if (logChannel && logChannel.isTextBased()) {
+        const speakerText = speakerList.length
+          ? speakerList.map(person => '• <@' + person.id + '> — **' + person.count + '** mensaje(s)').join('\n').slice(0, 3900)
+          : 'No se registraron mensajes de usuarios.';
+        const logEmbed = new EmbedBuilder().setTitle('📁 Ticket cerrado · PeakMc').setColor(COLOR_PEAKMC)
+          .addFields(
+            { name: 'Ticket', value: channel.name, inline: true },
+            { name: 'Usuario que abrió', value: ticketOwner ? ticketOwner.toString() : (ticketOwnerId ? '<@' + ticketOwnerId + '>' : 'No identificado'), inline: true },
+            { name: 'Staff que reclamó', value: '<@' + claimedStaffId + '>', inline: true },
+            { name: 'Mensajes', value: String(allMessages.length), inline: true },
+            { name: 'Personas que hablaron', value: String(speakerList.length), inline: true },
+            { name: 'Mensajes por persona', value: speakerText }
+          ).setFooter({ text: 'Cerrado por ' + interaction.user.tag }).setTimestamp();
+        await logChannel.send({
+          embeds: [logEmbed],
+          files: [new AttachmentBuilder(transcriptBuffer, { name: 'PeakMc-transcript-' + safeName + '.html' })]
+        }).catch(error => console.error('No se pudo enviar el log del ticket:', error));
+      } else {
+        console.warn('Canal de ticket logs no configurado o inaccesible. Usa /setup-ticketlogs.');
+      }
 
       if (ticketOwner) {
-        const dmEmbed = new EmbedBuilder()
-          .setTitle('📄 Transcripción de tu Ticket')
-          .setDescription(`Hola ${ticketOwner.user.username}, tu ticket **${channel.name}** en **${interaction.guild.name}** ha sido cerrado.\n\n` +
-                          `Adjunto encontrarás el historial completo de la conversación.\n\n` +
-                          `⭐ **¿Cómo fue tu experiencia?**\n` +
-                          `Por favor califica la atención recibida por nuestro equipo de Staff seleccionando una opción abajo:`)
-          .setColor(COLOR_PEAKMC)
-          .setTimestamp();
-
-        const ratingMenu = new StringSelectMenuBuilder()
-          .setCustomId(`rate_staff_${claimedStaffId}`)
+        const dmEmbed = new EmbedBuilder().setTitle('Transcripción de tu ticket · PeakMc')
+          .setDescription('Hola ' + ticketOwner.user.username + ', tu ticket **' + channel.name + '** en **' + interaction.guild.name +
+            '** ha sido cerrado.\n\nAdjuntamos la transcripción HTML completa.\n\n⭐ **¿Cómo fue tu experiencia?**\nCalifica la atención recibida por el equipo de Staff usando el selector de abajo.')
+          .setColor(COLOR_PEAKMC).setTimestamp();
+        const ratingMenu = new StringSelectMenuBuilder().setCustomId('rate_staff_' + claimedStaffId)
           .setPlaceholder('Califica la atención recibida...')
-          .addOptions([
+          .addOptions(
             { label: '5 Estrellas - Excelente', value: '5', emoji: '⭐' },
             { label: '4 Estrellas - Buena', value: '4', emoji: '⭐' },
             { label: '3 Estrellas - Regular', value: '3', emoji: '⭐' },
             { label: '2 Estrellas - Mala', value: '2', emoji: '⭐' },
             { label: '1 Estrella - Muy Mala', value: '1', emoji: '⭐' }
-          ]);
-
-        const ratingRow = new ActionRowBuilder().addComponents(ratingMenu);
-
-        await ticketOwner.send({ 
-          embeds: [dmEmbed], 
-          files: [attachment],
-          components: [ratingRow] 
-        }).catch(() => {
-          console.log(`⚠️ No se pudo enviar el DM a ${ticketOwner.user.tag}.`);
-        });
+          );
+        await ticketOwner.send({
+          embeds: [dmEmbed],
+          files: [new AttachmentBuilder(transcriptBuffer, { name: 'PeakMc-transcript-' + safeName + '.html' })],
+          components: [new ActionRowBuilder().addComponents(ratingMenu)]
+        }).catch(() => console.log('No se pudo enviar el DM a ' + ticketOwner.user.tag + '.'));
       }
 
       setTimeout(() => {
