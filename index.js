@@ -215,12 +215,12 @@ function crearEmbedTopStaff(guild) {
   const medals = ['🥇', '🥈', '🥉'];
   const description = entries.map((item, index) => {
     const rank = medals[index] || '**' + (index + 1) + '.**';
-    const rating = item.average === 'N/A' ? '' : ' ⭐ **' + item.average + '**';
+    const rating = item.average === 'N/A' ? '' : ' <:pk_trofeo:1587168128004005962> **' + item.average + '**';
     return rank + ' <@' + item.id + '> — **' + item.tickets + '** ticket' + (item.tickets === 1 ? '' : 's') + rating;
   }).join('\n');
 
   return new EmbedBuilder()
-    .setTitle('🏆 Top Staff - Rendimiento y Atenciones')
+    .setTitle('<:pk_trofeo:1587168128004005962> Top Staff - Rendimiento y Atenciones')
     .setDescription(description)
     .setColor(COLOR_PEAKMC)
     .setFooter({ text: 'PeakMc • Panel Administrativo', iconURL: guild.iconURL() || BOT_AVATAR_URL })
@@ -446,9 +446,9 @@ function crearEmbedBienvenida(member) {
     `# - ${EMOJI_SALUDO} \`|\` Bienvenido a PeakMc (${member})\n` +
     `¡Esperamos que te la pases bien en este servidor y hagas amigos y nos apoyes a este proyecto!\n\n` +
     `# - ${EMOJI_PELIGRO} \`|\` Recuerda:\n` +
-    `> Leer las reglas - ${config.rulesChannelId ? `<#${config.rulesChannelId}>` : 'canal de reglas'}\n` +
-    `> Socializar - ${config.socialChannelId ? `<#${config.socialChannelId}>` : 'canal social'}\n` +
-    `> ¡Divertirte!\n\n` +
+    `> <:pk_bombillo:1587109297534533693> Leer las reglas - ${config.rulesChannelId ? `<#${config.rulesChannelId}>` : 'canal de reglas'}\n` +
+    `> <:pk_discord:1587108614706040882> Socializar - ${config.socialChannelId ? `<#${config.socialChannelId}>` : 'canal social'}\n` +
+    `> <:pk_confeti:1587168081480777779> ¡Divertirte!\n\n` +
     `# - ${EMOJI_FIESTA} \`|\` ¡Pasatela bien!`;
 
   return new EmbedBuilder()
@@ -460,7 +460,7 @@ function crearEmbedBienvenida(member) {
 
 function crearEmbedBoost(member) {
   return new EmbedBuilder()
-    .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias ${member} por boostear el servidor, reclama tus recompensas en ${config.boostRewardsChannelId ? `<#${config.boostRewardsChannelId}>` : 'el canal de recompensas'}`)
+    .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias ${member} por boostear el servidor. ${'<:pk_regalo:1587168144970219732>'} Reclama tus recompensas en ${config.boostRewardsChannelId ? `<#${config.boostRewardsChannelId}>` : 'el canal de recompensas'}`)
     .setColor(COLOR_PEAKMC)
     .setThumbnail(member.user.displayAvatarURL({ dynamic: true }))
     .setTimestamp();
@@ -761,7 +761,7 @@ client.on('interactionCreate', async (interaction) => {
 
       const updatedRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(`claimed_by_${interaction.user.id}`).setLabel(`Reclamado por ${interaction.user.username}`).setEmoji('1587168128004005962').setStyle(ButtonStyle.Secondary).setDisabled(true),
-        new ButtonBuilder().setCustomId('request_close_ticket').setLabel('Cerrar Ticket').setEmoji('🔒').setStyle(ButtonStyle.Danger)
+        new ButtonBuilder().setCustomId('request_close_ticket').setLabel('Cerrar Ticket').setEmoji('1587168161579536465').setStyle(ButtonStyle.Danger)
       );
 
       const topicParts = (interaction.channel.topic || '').split(';').filter(part => !part.startsWith('claimed='));
@@ -785,7 +785,7 @@ client.on('interactionCreate', async (interaction) => {
         .setColor('#FF9900');
 
       const confirmRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('confirm_close_ticket').setLabel('Confirmar Cierre').setEmoji('✅').setStyle(ButtonStyle.Danger)
+        new ButtonBuilder().setCustomId('confirm_close_ticket').setLabel('Confirmar Cierre').setEmoji('1587168128004005962').setStyle(ButtonStyle.Danger)
       );
 
       await interaction.reply({ embeds: [confirmEmbed], components: [confirmRow] }).catch(() => {});
@@ -939,7 +939,7 @@ client.on('interactionCreate', async (interaction) => {
         const ratingMenu = new StringSelectMenuBuilder().setCustomId('rate_staff_' + claimedStaffId + '_' + channel.id)
           .setPlaceholder('Califica la atención recibida...')
           .addOptions(
-            { label: '5 Estrellas - Excelente', value: '5', emoji: '⭐' },
+            { label: '5 Estrellas - Excelente', value: '5', emoji: '1587168128004005962' },
             { label: '4 Estrellas - Buena', value: '4', emoji: '⭐' },
             { label: '3 Estrellas - Regular', value: '3', emoji: '⭐' },
             { label: '2 Estrellas - Mala', value: '2', emoji: '⭐' },
