@@ -356,6 +356,11 @@ const setupTicketsCommand = new SlashCommandBuilder()
   .addRoleOption(option => option.setName('staff').setDescription('Rol que podrá ver y atender los tickets').setRequired(false));
 
 
+const crearCategoriasTicketsCommand = new SlashCommandBuilder()
+  .setName('crear-categorías-tickets')
+  .setDescription('Crea y configura automáticamente las categorías del sistema de tickets.')
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
+
 const setupTicketLogsCommand = new SlashCommandBuilder()
   .setName('setup-ticketlogs')
   .setDescription('Configura el canal donde se enviarán los registros y transcripciones de tickets.')
@@ -373,6 +378,7 @@ const slashCommands = [
   setupBienvenidasCommand,
   setupBoostsCommand,
   setupTicketsCommand,
+  crearCategoriasTicketsCommand,
   setupTicketLogsCommand,
   topStaffSlashCommand
 ];
@@ -580,6 +586,79 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.reply({ content: 'No se pudo guardar la configuración. Revisa los permisos de escritura del alojamiento.', ephemeral: true });
       }
       return interaction.reply({ content: 'Canal de logs y transcripciones configurado: ' + channel + '. La configuración quedó guardada en config.json.', ephemeral: true });
+    }
+
+    if (interaction.isChatInputCommand() && interaction.commandName === 'crear-categorías-tickets') {
+      await interaction.deferReply({ ephemeral: true });
+      const categoryDefinitions = [
+        ['Soporte', 'Tickets - Soporte'],
+        ['Boosts', 'Tickets - Boosts'],
+        ['Reportes', 'Tickets - Reportes'],
+        ['Tienda', 'Tickets - Tienda'],
+        ['Dudas', 'Tickets - Dudas'],
+        ['Media', 'Tickets - Media']
+      ];
+      const staffRole = interaction.guild.roles.cache.get(PEAKMC_STAFF_ROLE_ID);
+      const botMember = interaction.guild.members.me;
+      const botPermissions = interaction.guild.members.me.permissions;
+      if (!botPermissions.has(PermissionFlagsBits.ManageChannels)) {
+        return interaction.editReply('No tengo el permiso **Gestionar canales** para crear las categorías.');
+      }
+
+      config.categoryIds = config.categoryIds || {};
+      const created = [];
+      const reused = [];
+      try {
+        for (const [key, categoryName] of categoryDefinitions) {
+          const configuredId = config.categoryIds[key];
+          let category = configuredId ? interaction.guild.channels.cache.get(configuredId) : null;
+          if (!category || category.type !== ChannelType.GuildCategory) {
+            category = interaction.guild.channels.cache.find(channel =>
+              channel.type === ChannelType.GuildCategory && channel.name === categoryName
+            );
+          }
+
+          if (category) {
+            reused.push(category);
+          } else {
+            const permissionOverwrites = [
+              { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+              { id: botMember.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
+            ];
+            if (staffRole) {
+              permissionOverwrites.push({
+                id: staffRole.id,
+                allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
+              });
+            }
+            category = await interaction.guild.channels.create({
+              name: categoryName,
+              type: ChannelType.GuildCategory,
+              permissionOverwrites,
+              reason: 'Configuración automática de categorías de tickets PeakMc'
+            });
+            created.push(category);
+          }
+          config.categoryIds[key] = category.id;
+        }
+
+        for (const obsoleteKey of ['Servidores', 'Claims', 'Reclaims', 'servidores', 'claims', 'reclaims']) {
+          delete config.categoryIds[obsoleteKey];
+        }
+        if (!guardarConfig()) {
+          return interaction.editReply('Las categorías se crearon, pero no se pudo guardar config.json. Revisa los permisos de escritura del alojamiento.');
+        }
+        const summary = categoryDefinitions.map(([key]) => {
+          const category = interaction.guild.channels.cache.get(config.categoryIds[key]);
+          return `• **${key}:** ${category}`;
+        }).join('\\n');
+        return interaction.editReply(
+          `Configuración de categorías de tickets completada.\\n\\n${summary}\\n\\nSe crearon **${created.length}** categorías y se reutilizaron **${reused.length}** existentes. Ya quedaron vinculadas al sistema de tickets.`
+        );
+      } catch (error) {
+        console.error('Error creando categorías de tickets:', error);
+        return interaction.editReply('Ocurrió un error al crear las categorías. Revisa que tenga **Gestionar canales** y vuelve a ejecutar el comando; las categorías ya creadas se reutilizarán automáticamente.');
+      }
     }
 
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-tickets') {
