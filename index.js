@@ -237,6 +237,8 @@ const EMOJI_DUDAS_TEXT = '<:pk_world:1587168136837341267>';
 const EMOJI_REPORTE_TEXT = '<:pk_signo:1587168161579536465>';
 const EMOJI_TIENDA_TEXT = '<:pk_boost:1587168089374597243>';
 const EMOJI_MEDIA_TEXT = '<:pk_youtube:1587108483034120478>';
+const EMOJI_SHOP_TEXT = '<:pk_shop:1587108939277926493>';
+const EMOJI_QUESTION_TEXT = '<:pk_interrogacion:1587171024275775639>';
 const EMOJI_POSTULACIONES_TEXT = '<:pk_regalo:1587168144970219732>';
 
 const EMOJI_SOPORTE_ID = '1587168111117869197';
@@ -357,6 +359,8 @@ const setupTicketsCommand = new SlashCommandBuilder()
   .addChannelOption(option => option.setName('soporte').setDescription('Categoría de canales para Soporte').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('boosts').setDescription('Categoría de canales para Boosts').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('reportes').setDescription('Categoría de canales para Reportes').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('tienda').setDescription('Categoría de canales para Tienda').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
+  .addChannelOption(option => option.setName('dudas').setDescription('Categoría de canales para Dudas').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addChannelOption(option => option.setName('media').setDescription('Categoría de canales para Media').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
   .addRoleOption(option => option.setName('staff').setDescription('Rol que podrá ver y atender los tickets').setRequired(false));
 
@@ -390,6 +394,8 @@ async function publicarPanelTickets(channel) {
       new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Recibe soporte general.').setValue('Soporte').setEmoji('1587168111117869197'),
       new StringSelectMenuOptionBuilder().setLabel('Boosts').setDescription('Reclama tus recompensas por boostear.').setValue('Boosts').setEmoji('1587168089374597243'),
       new StringSelectMenuOptionBuilder().setLabel('Reportes').setDescription('Realiza un reporte.').setValue('Reportes').setEmoji('1587168161579536465'),
+      new StringSelectMenuOptionBuilder().setLabel('Tienda').setDescription('Consultas y asistencia sobre la tienda.').setValue('Tienda').setEmoji('1587108939277926493'),
+      new StringSelectMenuOptionBuilder().setLabel('Dudas').setDescription('Resuelve tus dudas sobre PeakMc.').setValue('Dudas').setEmoji('1587171024275775639'),
       new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postúlate para media.').setValue('Media').setEmoji('1587108483034120478')
     );
 
@@ -403,6 +409,8 @@ async function publicarPanelTickets(channel) {
         '• ' + EMOJI_SOPORTE_TEXT + ' **Soporte**\n' +
         '• ' + EMOJI_TIENDA_TEXT + ' **Boosts**\n' +
         '• ' + EMOJI_REPORTE_TEXT + ' **Reporte**\n' +
+        '• ' + EMOJI_SHOP_TEXT + ' **Tienda**\n' +
+        '• ' + EMOJI_QUESTION_TEXT + ' **Dudas**\n' +
         '• ' + EMOJI_MEDIA_TEXT + ' **Media**\n\n' +
         '# - ' + EMOJI_PELIGRO + ' `|` Recuerda que abrir ticket sin razón conlleva una sanción.'
       )
@@ -435,28 +443,25 @@ client.once('ready', async () => {
 
 // --- HELPERS ---
 function crearEmbedBienvenida(member) {
-  const icon = member.guild?.iconURL({ extension: 'png' }) || BOT_AVATAR_URL;
   const description = 
     `# - ${EMOJI_SALUDO} \`|\` Bienvenido a PeakMc (${member})\n` +
     `¡Esperamos que te la pases bien en este servidor y hagas amigos y nos apoyes a este proyecto!\n\n` +
     `# - ${EMOJI_PELIGRO} \`|\` Recuerda:\n` +
-    `> <:pk_bombillo:1587109297534533693> Leer las reglas - ${config.rulesChannelId ? `<#${config.rulesChannelId}>` : 'canal de reglas'}\n` +
-    `> <:pk_discord:1587108614706040882> Socializar - ${config.socialChannelId ? `<#${config.socialChannelId}>` : 'canal social'}\n` +
+    `> <:pk_bombillo:1587109297534533693> Leer las reglas - <#1586980749347655771>\\n` +
+    `> <:pk_discord:1587108614706040882> Socializar - <#1586980749557502026>\\n` +
     `> <:pk_confeti:1587168081480777779> ¡Divertirte!\n\n` +
     `# - ${EMOJI_FIESTA} \`|\` ¡Pasatela bien!`;
 
   return new EmbedBuilder()
     .setDescription(description)
     .setColor(COLOR_PEAKMC)
-    .setImage(icon)
     .setTimestamp();
 }
 
 function crearEmbedBoost(member) {
   return new EmbedBuilder()
-    .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias ${member} por boostear el servidor. ${'<:pk_regalo:1587168144970219732>'} Reclama tus recompensas en ${config.boostRewardsChannelId ? `<#${config.boostRewardsChannelId}>` : 'el canal de recompensas'}`)
+    .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias <@1518079144590573690> por boostear el servidor.\n${'<:pk_regalo:1587168144970219732>'} Reclama tus recompensas en <#1586980749754765390> categoría boosts`)
     .setColor(COLOR_PEAKMC)
-    .setThumbnail(member.user.displayAvatarURL({ dynamic: true }))
     .setTimestamp();
 }
 
@@ -480,7 +485,7 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
       const channel = newMember.guild.channels.cache.get(config.boostChannelId);
       if (!channel) return;
       const embed = crearEmbedBoost(newMember);
-      await channel.send({ content: `${newMember}`, embeds: [embed] }).catch(() => {});
+      await channel.send({ embeds: [embed] }).catch(() => {});
     }
   } catch (error) {
     console.error('Error en boost:', error);
@@ -588,7 +593,7 @@ client.on('interactionCreate', async (interaction) => {
 
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-tickets') {
       const panelChannel = interaction.options.getChannel('canal', true);
-      const categoryOptions = ['soporte', 'boosts', 'reportes', 'media'];
+      const categoryOptions = ['soporte', 'boosts', 'reportes', 'tienda', 'dudas', 'media'];
       config.categoryIds = config.categoryIds || {};
       for (const key of categoryOptions) {
         const selected = interaction.options.getChannel(key);
@@ -680,7 +685,7 @@ client.on('interactionCreate', async (interaction) => {
 
       const reasonInput = new TextInputBuilder()
         .setCustomId('ticket_reason')
-        .setLabel('Motivo del ticket:')
+        .setLabel('Duda:')
         .setStyle(TextInputStyle.Paragraph)
         .setPlaceholder(selectedCategory === 'Reportes'
           ? 'Explica detalladamente el motivo del reporte y qué ocurrió...'
