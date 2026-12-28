@@ -23,80 +23,203 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 
-// Configuración persistente: se guarda en config.json junto al bot.
-const CONFIG_FILE = path.join(__dirname, 'config.json');
-let config = {};
+// --- ALMACENAMIENTO LOCAL CON RESPALDO ---
+const DATA_DIR = path.resolve(process.env.DATA_DIR || __dirname);
 try {
-  if (fs.existsSync(CONFIG_FILE)) config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
-} catch (e) {
-  console.error('No se pudo leer config.json:', e);
-  config = {};
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+} catch (error) {
+  console.error('No se pudo crear DATA_DIR (' + DATA_DIR + '):', error);
+  process.exit(1);
 }
 
-function guardarConfig() {
+function escribirTemporalYReemplazar(filePath, serialized) {
+  const tempPath = filePath + '.' + process.pid + '.tmp';
+  let fd;
   try {
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf8');
+    fd = fs.openSync(tempPath, 'w');
+    fs.writeFileSync(fd, serialized, 'utf8');
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = null;
+    fs.renameSync(tempPath, filePath);
     return true;
   } catch (error) {
-    console.error('No se pudo guardar config.json:', error);
+    if (fd !== undefined && fd !== null) {
+      try { fs.closeSync(fd); } catch (_) {}
+    }
+    try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch (_) {}
+    throw error;
+  }
+}
+
+function guardarJsonSeguro(filePath, data) {
+  const serialized = JSON.stringify(data, null, 2);
+  const backupPath = filePath + '.bak';
+  try {
+    if (fs.existsSync(filePath)) {
+      const backupTemp = backupPath + '.' + process.pid + '.tmp';
+      fs.copyFileSync(filePath, backupTemp);
+      fs.renameSync(backupTemp, backupPath);
+    }
+    return escribirTemporalYReemplazar(filePath, serialized);
+  } catch (error) {
+    console.error('No se pudo guardar ' + path.basename(filePath) + ':', error);
     return false;
   }
 }
 
-// --- ARCHIVO Y FUNCIONES PARA REGISTRO DE TOP STAFF Y CALIFICACIONES ---
-const STATS_FILE = path.join(__dirname, 'ticketStats.json');
+function leerJsonConRespaldo(filePath, fallback, validator) {
+  const candidates = [filePath, filePath + '.bak'];
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    try {
+      if (!fs.existsSync(candidate)) continue;
+      const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+      if (validator && !validator(parsed)) throw new Error('Formato JSON no válido');
+      if (i === 1) {
+        console.warn('Se recuperaron los datos desde el respaldo de ' + path.basename(filePath) + '.');
+        try {
+          escribirTemporalYReemplazar(filePath, JSON.stringify(parsed, null, 2));
+        } catch (restoreError) {
+          console.error('No se pudo restaurar el archivo principal desde el respaldo:', restoreError);
+        }
+      }
+      return parsed;
+    } catch (error) {
+      console.error('No se pudo leer ' + path.basename(candidate) + ':', error.message);
+    }
+  }
+  return fallback;
+}
+
+// Configuración del bot. DATA_DIR permite utilizar un volumen persistente del hosting.
+const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
+let config = leerJsonConRespaldo(CONFIG_FILE, {}, value => value && typeof value === 'object' && !Array.isArray(value));
+
+function guardarConfig() {
+  return guardarJsonSeguro(CONFIG_FILE, config);
+}
+
+// Estadísticas versionadas: conserva los formatos antiguos y evita duplicar cierres/valoraciones.
+const STATS_FILE = path.join(DATA_DIR, 'ticketStats.json');
+
+function normalizarEstadisticas(raw) {
+  const staff = {};
+  const source = raw && raw.version === 2 && raw.staff && typeof raw.staff === 'object'
+    ? raw.staff
+    : (raw && typeof raw === 'object' ? raw : {});
+
+  for (const [id, data] of Object.entries(source)) {
+    if (!/^\d{15,22}$/.test(id)) continue;
+    const tickets = typeof data === 'number' ? data : Number(data && data.tickets) || 0;
+    const ratingsRaw = data && Array.isArray(data.ratings) ? data.ratings : [];
+    staff[id] = {
+      tickets: Math.max(0, Math.floor(tickets)),
+      ratings: ratingsRaw.map(Number).filter(value => Number.isInteger(value) && value >= 1 && value <= 5)
+    };
+  }
+
+  return {
+    version: 2,
+    updatedAt: raw && raw.updatedAt ? raw.updatedAt : null,
+    staff,
+    processedTickets: raw && Array.isArray(raw.processedTickets) ? raw.processedTickets.filter(id => typeof id === 'string').slice(-100000) : [],
+    ratedTickets: raw && Array.isArray(raw.ratedTickets) ? raw.ratedTickets.filter(id => typeof id === 'string').slice(-100000) : []
+  };
+}
 
 function cargarEstadisticas() {
-  if (!fs.existsSync(STATS_FILE)) {
-    try {
-      fs.writeFileSync(STATS_FILE, JSON.stringify({}), 'utf-8');
-    } catch (e) {
-      console.error('Error al crear ticketStats.json:', e);
-    }
-    return {};
+  const raw = leerJsonConRespaldo(
+    STATS_FILE,
+    {},
+    value => value && typeof value === 'object' && !Array.isArray(value)
+  );
+  const normalized = normalizarEstadisticas(raw);
+  if (!raw || raw.version !== 2 || !raw.staff) {
+    const saved = guardarJsonSeguro(STATS_FILE, normalized);
+    if (saved) console.log('Estadísticas migradas al formato persistente v2.');
   }
-  try {
-    const data = fs.readFileSync(STATS_FILE, 'utf-8');
-    return JSON.parse(data);
-  } catch (err) {
-    console.error('Error al leer ticketStats.json:', err);
-    return {};
-  }
+  return normalized;
 }
 
-function guardarEstadisticas(stats) {
-  try {
-    fs.writeFileSync(STATS_FILE, JSON.stringify(stats, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('Error al guardar ticketStats.json:', err);
-  }
+let ticketStats = cargarEstadisticas();
+
+function guardarEstadisticas() {
+  ticketStats.updatedAt = new Date().toISOString();
+  return guardarJsonSeguro(STATS_FILE, ticketStats);
 }
 
-function sumarTicketCerrado(userId) {
-  if (!userId) return;
-  const stats = cargarEstadisticas();
-  if (!stats[userId]) {
-    stats[userId] = { tickets: 0, ratings: [] };
+function obtenerRegistroStaff(userId) {
+  if (!ticketStats.staff[userId]) {
+    ticketStats.staff[userId] = { tickets: 0, ratings: [] };
   }
-  if (typeof stats[userId] === 'number') {
-    stats[userId] = { tickets: stats[userId], ratings: [] };
-  }
-  stats[userId].tickets += 1;
-  guardarEstadisticas(stats);
+  return ticketStats.staff[userId];
 }
 
-function agregarCalificacion(staffId, rating) {
-  if (!staffId) return;
-  const stats = cargarEstadisticas();
-  if (!stats[staffId]) {
-    stats[staffId] = { tickets: 0, ratings: [] };
+function sumarTicketCerrado(userId, ticketId) {
+  if (!userId) return false;
+  if (ticketId && ticketStats.processedTickets.includes(ticketId)) {
+    console.warn('El cierre del ticket ' + ticketId + ' ya estaba registrado; se evita duplicarlo.');
+    return true;
   }
-  if (typeof stats[staffId] === 'number') {
-    stats[staffId] = { tickets: stats[staffId], ratings: [] };
+
+  const staff = obtenerRegistroStaff(userId);
+  staff.tickets += 1;
+  if (ticketId) {
+    ticketStats.processedTickets.push(ticketId);
+    if (ticketStats.processedTickets.length > 100000) ticketStats.processedTickets.shift();
   }
-  stats[staffId].ratings.push(rating);
-  guardarEstadisticas(stats);
+  if (guardarEstadisticas()) return true;
+
+  staff.tickets = Math.max(0, staff.tickets - 1);
+  if (ticketId) ticketStats.processedTickets = ticketStats.processedTickets.filter(id => id !== ticketId);
+  console.error('No se pudo confirmar el incremento de tickets para el staff ' + userId + '.');
+  return false;
 }
+
+function agregarCalificacion(staffId, rating, ticketId) {
+  if (!staffId || !Number.isInteger(rating) || rating < 1 || rating > 5) return false;
+  const ratingKey = ticketId ? ticketId + ':' + staffId : null;
+  if (ratingKey && ticketStats.ratedTickets.includes(ratingKey)) return false;
+
+  const staff = obtenerRegistroStaff(staffId);
+  staff.ratings.push(rating);
+  if (ratingKey) {
+    ticketStats.ratedTickets.push(ratingKey);
+    if (ticketStats.ratedTickets.length > 100000) ticketStats.ratedTickets.shift();
+  }
+  if (guardarEstadisticas()) return true;
+
+  staff.ratings.pop();
+  if (ratingKey) ticketStats.ratedTickets = ticketStats.ratedTickets.filter(id => id !== ratingKey);
+  return false;
+}
+
+function crearEmbedTopStaff(guild) {
+  const entries = Object.entries(ticketStats.staff).map(([id, data]) => {
+    const ratings = Array.isArray(data.ratings) ? data.ratings : [];
+    const average = ratings.length > 0
+      ? (ratings.reduce((total, value) => total + value, 0) / ratings.length).toFixed(1)
+      : 'N/A';
+    return { id, tickets: data.tickets || 0, average };
+  }).sort((a, b) => b.tickets - a.tickets).slice(0, 10);
+
+  if (entries.length === 0) return null;
+  const medals = ['🥇', '🥈', '🥉'];
+  const description = entries.map((item, index) => {
+    const rank = medals[index] || '**' + (index + 1) + '.**';
+    const rating = item.average === 'N/A' ? '' : ' ⭐ **' + item.average + '**';
+    return rank + ' <@' + item.id + '> \`—\` **' + item.tickets + '** ticket' + (item.tickets === 1 ? '' : 's') + rating;
+  }).join('\n');
+
+  return new EmbedBuilder()
+    .setTitle('🏆 Top Staff - Rendimiento y Atenciones')
+    .setDescription(description)
+    .setColor(COLOR_PEAKMC)
+    .setFooter({ text: 'PeakMc • Panel Administrativo', iconURL: guild.iconURL() || BOT_AVATAR_URL })
+    .setTimestamp();
+}
+
 
 // --- CONFIGURACIÓN DE APARIENCIA Y EMOJIS ---
 const BOT_AVATAR_URL = "https://cdn.discordapp.com/embed/avatars/0.png";
@@ -236,12 +359,19 @@ const setupTicketLogsCommand = new SlashCommandBuilder()
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
   .addChannelOption(option => option.setName('canal').setDescription('Canal para logs y transcripciones').addChannelTypes(ChannelType.GuildText).setRequired(true));
 
+
+const topStaffSlashCommand = new SlashCommandBuilder()
+  .setName('topstaff')
+  .setDescription('Muestra el Top 10 de tickets atendidos y valoración del Staff.')
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
+
 const slashCommands = [
   embedSlashCommand,
   setupBienvenidasCommand,
   setupBoostsCommand,
   setupTicketsCommand,
-  setupTicketLogsCommand
+  setupTicketLogsCommand,
+  topStaffSlashCommand
 ];
 
 async function publicarPanelTickets(channel) {
@@ -409,38 +539,10 @@ client.on('messageCreate', async (message) => {
         return message.reply('❌ No tienes permisos para consultar las estadísticas del equipo de staff.').catch(() => {});
       }
 
-      const stats = cargarEstadisticas();
-      const entries = Object.entries(stats).map(([id, data]) => {
-        const ticketCount = typeof data === 'number' ? data : (data.tickets || 0);
-        const ratingsArr = (data.ratings || []);
-        const avg = ratingsArr.length > 0 
-          ? (ratingsArr.reduce((a, b) => a + b, 0) / ratingsArr.length).toFixed(1) 
-          : 'N/A';
-        return { id, tickets: ticketCount, avg };
-      });
-
-      const sortedStaff = entries.sort((a, b) => b.tickets - a.tickets).slice(0, 10);
-
-      if (sortedStaff.length === 0) {
-        return message.reply('📌 Todavía no hay tickets registrados.').catch(() => {});
+      const embedTop = crearEmbedTopStaff(message.guild);
+      if (!embedTop) {
+        return message.reply('Todavía no hay tickets registrados.').catch(() => {});
       }
-
-      let description = '';
-      const medallas = ['🥇', '🥈', '🥉'];
-
-      sortedStaff.forEach((item, index) => {
-        const icon = medallas[index] || `**${index + 1}.**`;
-        const ratingText = item.avg !== 'N/A' ? ` ⭐ **${item.avg}**` : '';
-        description += `${icon} <@${item.id}> \`—\` **${item.tickets}** ticket${item.tickets === 1 ? '' : 's'}${ratingText}\n`;
-      });
-
-      const embedTop = new EmbedBuilder()
-        .setTitle('🏆 Top Staff - Rendimiento y Atenciones')
-        .setDescription(description)
-        .setColor(COLOR_PEAKMC)
-        .setFooter({ text: 'PeakMc • Panel Administrativo', iconURL: message.guild.iconURL() || BOT_AVATAR_URL })
-        .setTimestamp();
-
       await message.channel.send({ embeds: [embedTop] }).catch(() => {});
       return;
     }
@@ -523,6 +625,15 @@ client.on('interactionCreate', async (interaction) => {
         console.error('Error publicando panel de tickets:', error);
         return interaction.reply({ content: 'La configuración se guardó, pero no pude publicar el panel. Revisa mis permisos para ver y enviar mensajes en ese canal.', ephemeral: true });
       }
+    }
+
+
+    if (interaction.isChatInputCommand() && interaction.commandName === 'topstaff') {
+      const embedTop = crearEmbedTopStaff(interaction.guild);
+      if (!embedTop) {
+        return interaction.reply({ content: 'Todavía no hay tickets registrados.', ephemeral: true });
+      }
+      return interaction.reply({ embeds: [embedTop] });
     }
 
     // 1. SLASH COMMAND EMBED
@@ -710,7 +821,7 @@ client.on('interactionCreate', async (interaction) => {
         p => p.type === 1 && p.id !== client.user.id && p.allow.has(PermissionFlagsBits.ViewChannel)
       )?.id || null;
       const claimedStaffId = topicData.claimed || interaction.user.id;
-      sumarTicketCerrado(claimedStaffId);
+      sumarTicketCerrado(claimedStaffId, channel.id);
       const ticketOwner = ticketOwnerId ? await interaction.guild.members.fetch(ticketOwnerId).catch(() => null) : null;
 
       await interaction.update({ content: '🔒 Generando transcripción HTML y cerrando el ticket...', embeds: [], components: [] }).catch(() => {});
@@ -834,7 +945,7 @@ client.on('interactionCreate', async (interaction) => {
           .setDescription('Hola ' + ticketOwner.user.username + ', tu ticket **' + channel.name + '** en **' + interaction.guild.name +
             '** ha sido cerrado.\n\nAdjuntamos la transcripción HTML completa.\n\n⭐ **¿Cómo fue tu experiencia?**\nCalifica la atención recibida por el equipo de Staff usando el selector de abajo.')
           .setColor(COLOR_PEAKMC).setTimestamp();
-        const ratingMenu = new StringSelectMenuBuilder().setCustomId('rate_staff_' + claimedStaffId)
+        const ratingMenu = new StringSelectMenuBuilder().setCustomId('rate_staff_' + claimedStaffId + '_' + channel.id)
           .setPlaceholder('Califica la atención recibida...')
           .addOptions(
             { label: '5 Estrellas - Excelente', value: '5', emoji: '⭐' },
@@ -858,13 +969,14 @@ client.on('interactionCreate', async (interaction) => {
 
     // 7. REGISTRAR CALIFICACIÓN DESDE DM
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith('rate_staff_')) {
-      const staffId = interaction.customId.replace('rate_staff_', '');
-      const ratingVal = parseInt(interaction.values[0]);
-
-      agregarCalificacion(staffId, ratingVal);
+      const ratingParts = interaction.customId.replace('rate_staff_', '').split('_');
+      const staffId = ratingParts[0];
+      const ticketId = ratingParts[1] || null;
+      const ratingVal = parseInt(interaction.values[0], 10);
+      const saved = agregarCalificacion(staffId, ratingVal, ticketId);
 
       const thanksEmbed = new EmbedBuilder()
-        .setDescription(`✨ ¡Gracias por tu calificación de **${ratingVal}⭐**! Nos ayuda a mejorar el servicio.`)
+        .setDescription(saved ? `¡Gracias por tu calificación de **${ratingVal}⭐**! Nos ayuda a mejorar el servicio.` : 'Esta valoración ya fue registrada o no se pudo guardar. Gracias por tu tiempo.')
         .setColor(COLOR_PEAKMC);
 
       await interaction.update({ 
