@@ -460,7 +460,7 @@ function crearEmbedBienvenida(member) {
 
 function crearEmbedBoost(member) {
   return new EmbedBuilder()
-    .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias <@1518079144590573690> por boostear el servidor.\n${'<:pk_regalo:1587168144970219732>'} Reclama tus recompensas en <#1586980749754765390> categoría boosts`)
+    .setDescription(`# ${EMOJI_BOOST} ¡Nuevo boost en el servidor!\n\nMuchas gracias <@${member.id}> por boostear el servidor.\n${'<:pk_regalo:1587168144970219732>'} Reclama tus recompensas en <#1586980749754765390> categoría boosts`)
     .setColor(COLOR_PEAKMC)
     .setTimestamp();
 }
