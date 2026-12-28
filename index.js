@@ -143,6 +143,8 @@ function cargarEstadisticas() {
 }
 
 let ticketStats = cargarEstadisticas();
+console.log('💾 Directorio de datos: ' + DATA_DIR);
+console.log('💾 Top Staff cargado: ' + Object.keys(ticketStats.staff).length + ' registros.');
 
 function guardarEstadisticas() {
   ticketStats.updatedAt = new Date().toISOString();
@@ -209,7 +211,7 @@ function crearEmbedTopStaff(guild) {
   const description = entries.map((item, index) => {
     const rank = medals[index] || '**' + (index + 1) + '.**';
     const rating = item.average === 'N/A' ? '' : ' ⭐ **' + item.average + '**';
-    return rank + ' <@' + item.id + '> \`—\` **' + item.tickets + '** ticket' + (item.tickets === 1 ? '' : 's') + rating;
+    return rank + ' <@' + item.id + '> — **' + item.tickets + '** ticket' + (item.tickets === 1 ? '' : 's') + rating;
   }).join('\n');
 
   return new EmbedBuilder()
@@ -256,16 +258,14 @@ const CANAL_EMOJIS = {
 const COLOR_PEAKMC = '#E53935';
 
 // --- 1. PREVENCIÓN ANTI-CRASH GLOBAL EXTENDIDA ---
-process.on('unhandledRejection', (reason, promise) => {
-  console.error('⚠️ [ANTI-CRASH] Unhandled Rejection:', reason);
+process.on('unhandledRejection', (reason) => {
+  console.error('❌ Error no controlado. El proceso terminará para que el hosting pueda reiniciarlo:', reason);
+  process.exit(1);
 });
 
-process.on('uncaughtException', (err, origin) => {
-  console.error('⚠️ [ANTI-CRASH] Uncaught Exception:', err);
-});
-
-process.on('uncaughtExceptionMonitor', (err, origin) => {
-  console.error('⚠️ [ANTI-CRASH] Exception Monitor:', err);
+process.on('uncaughtException', (err) => {
+  console.error('❌ Excepción no controlada. El proceso terminará para que el hosting pueda reiniciarlo:', err);
+  process.exit(1);
 });
 
 // --- 2. SERVIDOR KEEP-ALIVE (24/7) ---
@@ -273,6 +273,10 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.get('/', (req, res) => res.status(200).send('PeakMc Bot está en línea.'));
+app.get('/health', (req, res) => {
+  const ready = typeof client !== 'undefined' && client.isReady();
+  res.status(ready ? 200 : 503).json({ service: 'PeakMc Bot', status: ready ? 'online' : 'starting' });
+});
 if (process.env.PORT) {
   app.listen(PORT, () => console.log(`Servidor HTTP listo en el puerto ${PORT}`));
 }
@@ -421,7 +425,7 @@ client.once('ready', async () => {
         Routes.applicationCommands(client.user.id),
         { body: slashCommands.map(command => command.toJSON()) }
       );
-      console.log('✅ Comandos /embed y /setup registrados globalmente.');
+      console.log('✅ Comandos slash de PeakMc registrados globalmente.');
     } catch (error) {
       console.error('❌ Error registrando Slash Commands:', error);
     }
@@ -994,6 +998,23 @@ client.on('interactionCreate', async (interaction) => {
   }
 });
 
+if (!process.env.DISCORD_TOKEN || process.env.DISCORD_TOKEN === 'PEGA_AQUI_EL_TOKEN_DEL_BOT') {
+  console.error('❌ Falta DISCORD_TOKEN. Configura el token en Environment Variables del hosting.');
+  process.exit(1);
+}
+
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log('Cerrando PeakMc Bot por señal ' + signal + '...');
+  try { client.destroy(); } catch (error) { console.error('Error cerrando Discord:', error); }
+  process.exit(0);
+}
+process.once('SIGINT', () => shutdown('SIGINT'));
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+
 client.login(process.env.DISCORD_TOKEN).catch((err) => {
-  console.error('❌ Error al conectar con Discord:', err);
+  console.error('❌ Error al conectar con Discord. Revisa DISCORD_TOKEN y los permisos de la aplicación:', err);
+  process.exit(1);
 });
