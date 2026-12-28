@@ -15,6 +15,11 @@ const {
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
   AttachmentBuilder,
+  ContainerBuilder,
+  TextDisplayBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  MessageFlags,
   SlashCommandBuilder,
   REST,
   Routes
@@ -226,20 +231,20 @@ function crearEmbedTopStaff(guild) {
 // --- CONFIGURACIÓN DE APARIENCIA Y EMOJIS ---
 const BOT_AVATAR_URL = "https://cdn.discordapp.com/embed/avatars/0.png";
 
-const EMOJI_TICKET_HEADER = '<:emoji_11:1539597339746893975>';
-const EMOJI_SOPORTE_TEXT = '<:soporte:1539584375384047636>';
-const EMOJI_DUDAS_TEXT = '<:dudas:1539584438063865856>';
-const EMOJI_REPORTE_TEXT = '<:reporte:1539584466685796375>';
-const EMOJI_TIENDA_TEXT = '<:tienda:1539584484033429536>';
-const EMOJI_MEDIA_TEXT = '<:media:1539584515729788950>';
-const EMOJI_POSTULACIONES_TEXT = '<:postulaciones:1539584543386763266>';
+const EMOJI_TICKET_HEADER = '<:ticket:1552287874043609138>';
+const EMOJI_SOPORTE_TEXT = '<:llave:1551968523763589280>';
+const EMOJI_DUDAS_TEXT = '<:minecraft:1551950449924382841>';
+const EMOJI_REPORTE_TEXT = '<:error:1489410268063600862>';
+const EMOJI_TIENDA_TEXT = '<:boost:1552322330813005876>';
+const EMOJI_MEDIA_TEXT = '<:youtube:1373451286367830248>';
+const EMOJI_POSTULACIONES_TEXT = '<:gift:1551958774414049431>';
 
-const EMOJI_SOPORTE_ID = '1539584375384047636';
-const EMOJI_DUDAS_ID = '1539584438063865856';
-const EMOJI_REPORTE_ID = '1539584466685796375';
-const EMOJI_TIENDA_ID = '1539584484033429536';
-const EMOJI_MEDIA_ID = '1539584515729788950';
-const EMOJI_POSTULACIONES_ID = '1539584543386763266';
+const EMOJI_SOPORTE_ID = '1551968523763589280';
+const EMOJI_DUDAS_ID = '1551950449924382841';
+const EMOJI_REPORTE_ID = '1489410268063600862';
+const EMOJI_TIENDA_ID = '1552322330813005876';
+const EMOJI_MEDIA_ID = '1373451286367830248';
+const EMOJI_POSTULACIONES_ID = '1551958774414049431';
 
 const EMOJI_SALUDO = '<:saludo:1539592517677351083>';
 const EMOJI_PELIGRO = '<:peligro:1539592609658572850>';
@@ -379,38 +384,61 @@ const slashCommands = [
 ];
 
 async function publicarPanelTickets(channel) {
-  const ticketDescription =
-    `# - ${EMOJI_TICKET_HEADER} \`|\` Tickets PeakMc\n\n` +
-    `Bienvenido a los tickets de **PeakMc**\n\n` +
-    `Opciones:\n` +
-    `• Soporte: ${EMOJI_SOPORTE_TEXT}\n` +
-    `• Dudas: ${EMOJI_DUDAS_TEXT}\n` +
-    `• Reporte: ${EMOJI_REPORTE_TEXT}\n` +
-    `• Tienda: ${EMOJI_TIENDA_TEXT}\n` +
-    `• Media: ${EMOJI_MEDIA_TEXT}\n` +
-    `• Postulaciones: ${EMOJI_POSTULACIONES_TEXT}\n\n` +
-    `# - ${EMOJI_PELIGRO} Recuerda que abrir ticket sin razón conlleva una sanción`;
-
-  const embed = new EmbedBuilder()
-    .setDescription(ticketDescription)
-    .setColor(COLOR_PEAKMC)
-    .setImage(channel.guild.iconURL({ extension: 'png' }) || BOT_AVATAR_URL);
-
   const selectMenu = new StringSelectMenuBuilder()
     .setCustomId('select_ticket_type')
-    .setPlaceholder('Elige la categoría de tu consulta...')
+    .setPlaceholder('Selecciona el motivo de tu ticket...')
     .addOptions(
-      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Problemas técnicos o errores.').setValue('Soporte').setEmoji(EMOJI_SOPORTE_ID),
-      new StringSelectMenuOptionBuilder().setLabel('Dudas').setDescription('Preguntas generales sobre el servidor.').setValue('Dudas').setEmoji(EMOJI_DUDAS_ID),
-      new StringSelectMenuOptionBuilder().setLabel('Reporte').setDescription('Reportar jugadores o usuarios.').setValue('Reporte').setEmoji(EMOJI_REPORTE_ID),
-      new StringSelectMenuOptionBuilder().setLabel('Tienda').setDescription('Consultas sobre rangos, pagos o compras.').setValue('Tienda').setEmoji(EMOJI_TIENDA_ID),
-      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Solicitudes de rango Media/Creador de contenido.').setValue('Media').setEmoji(EMOJI_MEDIA_ID),
-      new StringSelectMenuOptionBuilder().setLabel('Postulaciones').setDescription('Postulaciones para el equipo de Staff.').setValue('Postulaciones').setEmoji(EMOJI_POSTULACIONES_ID)
+      new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Ayuda general y problemas técnicos.').setValue('Soporte').setEmoji('1551968523763589280'),
+      new StringSelectMenuOptionBuilder().setLabel('Dudas').setDescription('Preguntas sobre PeakMc y sus modalidades.').setValue('Dudas').setEmoji('1551950449924382841'),
+      new StringSelectMenuOptionBuilder().setLabel('Reporte').setDescription('Reporta jugadores, usuarios o situaciones.').setValue('Reporte').setEmoji('1489410268063600862'),
+      new StringSelectMenuOptionBuilder().setLabel('Tienda').setDescription('Compras, pagos, rangos y recompensas Boost.').setValue('Tienda').setEmoji('1552322330813005876'),
+      new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Postulaciones para creadores de contenido.').setValue('Media').setEmoji('1373451286367830248'),
+      new StringSelectMenuOptionBuilder().setLabel('Postulaciones').setDescription('Solicitudes para formar parte del equipo.').setValue('Postulaciones').setEmoji('1551958774414049431')
     );
 
-  await channel.send({
-    embeds: [embed],
-    components: [new ActionRowBuilder().addComponents(selectMenu)]
+  const panel = new ContainerBuilder()
+    .setAccentColor(parseInt(COLOR_PEAKMC.replace('#', ''), 16))
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        '## <:ticket:1552287874043609138> PANEL DE SOPORTE\n' +
+        'Bienvenido al sistema de soporte de **PeakMc**. Estamos aquí para ayudarte con cualquier consulta o problema que tengas.'
+      )
+    )
+    .addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Large)
+    )
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        '<:llave:1551968523763589280> **Soporte**\n' +
+        'Selecciona esta opción para recibir ayuda general o resolver problemas.\n\n' +
+        '<:minecraft:1551950449924382841> **Dudas**\n' +
+        'Selecciona esta opción si tienes preguntas sobre PeakMc.\n\n' +
+        '<:error:1489410268063600862> **Reportes**\n' +
+        'Selecciona esta opción para reportar jugadores o usuarios.\n\n' +
+        '<:boost:1552322330813005876> **Tienda**\n' +
+        'Selecciona esta opción para consultas de compras, pagos, rangos y recompensas.\n\n' +
+        '<:youtube:1373451286367830248> **Media**\n' +
+        'Selecciona esta opción para postularte como creador de contenido.\n\n' +
+        '<:gift:1551958774414049431> **Postulaciones**\n' +
+        'Selecciona esta opción para solicitar ingreso al equipo.'
+      )
+    )
+    .addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Large)
+    )
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        'Selecciona una categoría en el menú inferior para abrir tu ticket.\n\n' +
+        '<:error:1489410268063600862> **Importante:** evita abrir tickets sin motivo o duplicados. El mal uso del sistema puede conllevar sanciones.'
+      )
+    )
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(selectMenu)
+    );
+
+  return channel.send({
+    components: [panel],
+    flags: MessageFlags.IsComponentsV2
   });
 }
 
@@ -499,44 +527,21 @@ client.on('messageCreate', async (message) => {
 
     if (command === 'setup-tickets') {
       if (!message.member.permissions.has(PermissionFlagsBits.Administrator)) {
-        return message.reply('❌ Solo administradores pueden usar este comando.').catch(() => {});
+        return message.reply('Solo administradores pueden usar este comando.').catch(() => {});
       }
 
       await message.delete().catch(() => {});
-
-      const ticketDescription = 
-        `# - ${EMOJI_TICKET_HEADER} \`|\` Tickets PeakMc\n\n` +
-        `Bienvenido a los tickets de **PeakMc**\n\n` +
-        `Opciones:\n` +
-        `• Soporte: ${EMOJI_SOPORTE_TEXT}\n` +
-        `• Dudas: ${EMOJI_DUDAS_TEXT}\n` +
-        `• Reporte: ${EMOJI_REPORTE_TEXT}\n` +
-        `• Tienda: ${EMOJI_TIENDA_TEXT}\n` +
-        `• Media: ${EMOJI_MEDIA_TEXT}\n` +
-        `• Postulaciones: ${EMOJI_POSTULACIONES_TEXT}\n\n` +
-        `# - ${EMOJI_PELIGRO} Recuerda que abrir ticket sin razón conlleva una sancion`;
-
-      const embed = new EmbedBuilder()
-        .setDescription(ticketDescription)
-        .setColor(COLOR_PEAKMC)
-        .setImage(message.guild.iconURL({ extension: 'png' }) || BOT_AVATAR_URL);
-
-      const selectMenu = new StringSelectMenuBuilder()
-        .setCustomId('select_ticket_type')
-        .setPlaceholder('Elige la categoría de tu consulta...')
-        .addOptions(
-          new StringSelectMenuOptionBuilder().setLabel('Soporte').setDescription('Problemas técnicos o errores.').setValue('Soporte').setEmoji(EMOJI_SOPORTE_ID),
-          new StringSelectMenuOptionBuilder().setLabel('Dudas').setDescription('Preguntas generales sobre el servidor.').setValue('Dudas').setEmoji(EMOJI_DUDAS_ID),
-          new StringSelectMenuOptionBuilder().setLabel('Reporte').setDescription('Reportar jugadores o usuarios.').setValue('Reporte').setEmoji(EMOJI_REPORTE_ID),
-          new StringSelectMenuOptionBuilder().setLabel('Tienda').setDescription('Consultas sobre rangos, pagos o compras.').setValue('Tienda').setEmoji(EMOJI_TIENDA_ID),
-          new StringSelectMenuOptionBuilder().setLabel('Media').setDescription('Solicitudes de rango Media/Creador de contenido.').setValue('Media').setEmoji(EMOJI_MEDIA_ID),
-          new StringSelectMenuOptionBuilder().setLabel('Postulaciones').setDescription('Postulaciones para el equipo de Staff.').setValue('Postulaciones').setEmoji(EMOJI_POSTULACIONES_ID)
-        );
-
-      const row = new ActionRowBuilder().addComponents(selectMenu);
-      await message.channel.send({ embeds: [embed], components: [row] }).catch(() => {});
-      return;
+      try {
+        await publicarPanelTickets(message.channel);
+        return message.channel.send('Panel de soporte de PeakMc publicado correctamente.').then(sent => {
+          setTimeout(() => sent.delete().catch(() => {}), 5000);
+        }).catch(() => {});
+      } catch (error) {
+        console.error('Error publicando panel de tickets:', error);
+        return message.channel.send('No pude publicar el panel. Revisa que tenga permiso para enviar mensajes y usar componentes.').catch(() => {});
+      }
     }
+
 
     if (command === 'topstaff' || command === 'top-staff') {
       if (!message.member.permissions.has(PermissionFlagsBits.Administrator)) {
