@@ -800,17 +800,26 @@ client.on('interactionCreate', async (interaction) => {
       const transcriptBuffer = Buffer.from(html, 'utf8');
       const logChannel = config.ticketLogsChannelId ? await interaction.guild.channels.fetch(config.ticketLogsChannelId).catch(() => null) : null;
       if (logChannel && logChannel.isTextBased()) {
-        const speakerText = speakerList.length
-          ? speakerList.map(person => '• <@' + person.id + '> — **' + person.count + '** mensaje(s)').join('\n').slice(0, 3900)
-          : 'No se registraron mensajes de usuarios.';
+        const speakerFields = [];
+        let speakerChunk = '';
+        for (const person of speakerList) {
+          const line = '• <@' + person.id + '> — **' + person.count + '** mensaje(s)\n';
+          if (speakerChunk.length + line.length > 950) {
+            speakerFields.push({ name: speakerFields.length === 0 ? 'Mensajes por persona' : 'Mensajes por persona (continuación)', value: speakerChunk });
+            speakerChunk = '';
+          }
+          speakerChunk += line;
+        }
+        if (speakerChunk) speakerFields.push({ name: speakerFields.length === 0 ? 'Mensajes por persona' : 'Mensajes por persona (continuación)', value: speakerChunk });
+        if (speakerFields.length === 0) speakerFields.push({ name: 'Mensajes por persona', value: 'No se registraron mensajes de usuarios.' });
         const logEmbed = new EmbedBuilder().setTitle('📁 Ticket cerrado · PeakMc').setColor(COLOR_PEAKMC)
           .addFields(
-            { name: 'Ticket', value: channel.name, inline: true },
+            { name: 'Ticket', value: channel.name.slice(0, 1024), inline: true },
             { name: 'Usuario que abrió', value: ticketOwner ? ticketOwner.toString() : (ticketOwnerId ? '<@' + ticketOwnerId + '>' : 'No identificado'), inline: true },
             { name: 'Staff que reclamó', value: '<@' + claimedStaffId + '>', inline: true },
             { name: 'Mensajes', value: String(allMessages.length), inline: true },
             { name: 'Personas que hablaron', value: String(speakerList.length), inline: true },
-            { name: 'Mensajes por persona', value: speakerText }
+            ...speakerFields.slice(0, 20)
           ).setFooter({ text: 'Cerrado por ' + interaction.user.tag }).setTimestamp();
         await logChannel.send({
           embeds: [logEmbed],
