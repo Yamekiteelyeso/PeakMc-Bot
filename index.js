@@ -261,6 +261,7 @@ const CANAL_EMOJIS = {
 };
 
 const COLOR_PEAKMC = '#E53935';
+const PEAKMC_STAFF_ROLE_ID = '1586980748655861820';
 
 // --- 1. PREVENCIÓN ANTI-CRASH GLOBAL EXTENDIDA ---
 process.on('unhandledRejection', (reason) => {
@@ -400,29 +401,24 @@ async function publicarPanelTickets(channel) {
     .setAccentColor(parseInt(COLOR_PEAKMC.replace('#', ''), 16))
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
-        '# - ' + EMOJI_TICKET_HEADER + ' `|` Tickets PeakMc\\n\\n' +
-        'Bienvenido a los tickets de **PeakMc**\\n\\n' +
-        '**Opciones:**\\n' +
-        '• ' + EMOJI_SOPORTE_TEXT + ' **Soporte**\\n' +
-        '• ' + EMOJI_TIENDA_TEXT + ' **Boosts**\\n' +
-        '• ' + EMOJI_REPORTE_TEXT + ' **Reporte**\\n' +
-        '• ' + EMOJI_DUDAS_TEXT + ' **Servidores**\\n' +
-        '• ' + EMOJI_POSTULACIONES_TEXT + ' **Claims**\\n' +
-        '• ' + EMOJI_MEDIA_TEXT + ' **Media**\\n\\n' +
-        '# - ' + EMOJI_PELIGRO + ' `|` Recuerda que abrir ticket sin razón conlleva una sanción.'
+        '# ' + EMOJI_TICKET_HEADER + ' `|` Tickets PeakMc\n\n' +
+        'Bienvenido a los tickets de **PeakMc**\n\n' +
+        '**Opciones:**\n' +
+        '• ' + EMOJI_SOPORTE_TEXT + ' **Soporte**\n' +
+        '• ' + EMOJI_TIENDA_TEXT + ' **Boosts**\n' +
+        '• ' + EMOJI_REPORTE_TEXT + ' **Reporte**\n' +
+        '• ' + EMOJI_DUDAS_TEXT + ' **Servidores**\n' +
+        '• ' + EMOJI_POSTULACIONES_TEXT + ' **Claims**\n' +
+        '• ' + EMOJI_MEDIA_TEXT + ' **Media**\n\n' +
+        '# ' + EMOJI_PELIGRO + ' `|` Recuerda que abrir ticket sin razón conlleva una sanción.'
       )
     )
     .addSeparatorComponents(
       new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Large)
     )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(selectMenu)
-    );
+    .addActionRowComponents(new ActionRowBuilder().addComponents(selectMenu));
 
-  return channel.send({
-    components: [panel],
-    flags: MessageFlags.IsComponentsV2
-  });
+  return channel.send({ components: [panel], flags: MessageFlags.IsComponentsV2 });
 }
 
 client.once('ready', async () => {
@@ -717,7 +713,7 @@ client.on('interactionCreate', async (interaction) => {
         permissionOverwrites: [
           { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
           { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] },
-          ...(config.staffRoleId ? [{ id: config.staffRoleId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles] }] : [])
+          ...[{ id: PEAKMC_STAFF_ROLE_ID, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles] }]
         ]
       }).catch(err => {
         console.error('Error al crear canal:', err);
@@ -744,7 +740,8 @@ client.on('interactionCreate', async (interaction) => {
       const row = new ActionRowBuilder().addComponents(claimButton, closeButton);
 
       await ticketChannel.send({
-        content: config.staffRoleId ? `${interaction.user} <@&${config.staffRoleId}>` : `${interaction.user}`,
+        content: `${interaction.user} <@&${PEAKMC_STAFF_ROLE_ID}>`,
+        allowedMentions: { users: [interaction.user.id], roles: [PEAKMC_STAFF_ROLE_ID] },
         embeds: [welcomeEmbed],
         components: [row]
       }).catch(() => {});
@@ -867,37 +864,40 @@ client.on('interactionCreate', async (interaction) => {
         }).join('');
         const embeds = msg.embeds.map(embed => '<div class="embed-note"><strong>' + esc(embed.title || 'Contenido incrustado') +
           '</strong>' + (embed.description ? '<p>' + format(embed.description) + '</p>' : '') + '</div>').join('');
-        return '<article class="message"><img class="avatar large" src="' + esc(avatar) + '" alt=""><div class="message-body">' +
+        return '<article class="message"><img class="avatar" src="' + esc(avatar) + '" alt=""><div class="message-body">'+
           '<div class="message-head"><strong>' + esc(msg.author.tag) + '</strong><span class="id">' + esc(msg.author.id) +
-          '</span><time>' + esc(msg.createdAt.toLocaleString('es-MX')) + '</time></div><div class="content">' + content +
+          '</span><time>' + esc(msg.createdAt.toLocaleString('es-MX')) + '</time></div><div class="text">' + content +
           '</div>' + (files ? '<div class="attachments">' + files + '</div>' : '') + embeds + '</div></article>';
       }).join('\n');
 
-      const html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-        '<title>Transcripción ' + esc(channel.name) + ' | PeakMc</title><style>' +
-        ':root{color-scheme:dark;--bg:#0b0d12;--panel:#121620;--panel2:#191f2b;--line:#293140;--text:#edf0f5;--muted:#9ba5b5;--red:#e53935}' +
-        '*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#261316 0,#0b0d12 48%);color:var(--text);font:15px/1.6 Inter,Segoe UI,Arial,sans-serif}' +
-        '.wrap{max-width:1100px;margin:36px auto;padding:0 20px}.hero{padding:30px;border:1px solid #54272b;border-radius:18px;background:linear-gradient(135deg,#291417,#151922 70%);box-shadow:0 16px 50px #0006}' +
-        '.brand{color:#ff7772;font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase}.hero h1{margin:8px 0 4px;font-size:clamp(24px,4vw,36px)}.sub,.muted,.id,time{color:var(--muted)}' +
-        '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}.stat,.section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}' +
-        '.stat span{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}.stat strong{display:block;margin-top:5px;overflow-wrap:anywhere}' +
-        '.section{margin:16px 0}.section h2{margin:0 0 14px;font-size:18px}.table{width:100%;border-collapse:collapse}.table td{padding:10px;border-bottom:1px solid var(--line)}' +
-        '.avatar{width:30px;height:30px;border-radius:50%;vertical-align:middle}.avatar.large{width:38px;height:38px}.table small{display:block;color:var(--muted);font-size:11px}.count{text-align:right;font-weight:800;color:#ff7772}' +
-        '.message{display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}.message-body{min-width:0;flex:1}.message-head{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}.message-head time{margin-left:auto;font-size:12px}.content{margin-top:5px;overflow-wrap:anywhere}' +
-        '.content a,.attachment{color:#ff8580}.attachments{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.attachment{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);text-decoration:none}' +
-        '.image-attachment{display:flex;flex-direction:column;align-items:flex-start}.image-attachment img{max-width:min(360px,100%);max-height:260px;border-radius:8px;object-fit:contain}.embed-note{margin-top:9px;padding:10px 13px;border-left:3px solid var(--red);background:var(--panel2);border-radius:4px 9px 9px 4px}.embed-note p{margin:5px 0 0;color:#c8ced8}' +
-        'footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}@media(max-width:600px){.wrap{margin:16px auto;padding:0 12px}.hero{padding:21px}.message-head time{width:100%;margin:0}.section{padding:13px}}' +
-        '</style></head><body><main class="wrap"><header class="hero"><div class="brand">PeakMc · Ticket archive</div><h1>' + esc(channel.name) +
-        '</h1><div class="sub">Transcripción completa de la conversación</div></header><section class="grid">' +
-        '<div class="stat"><span>Usuario que abrió</span><strong>' + esc(ownerText) + '</strong></div>' +
-        '<div class="stat"><span>Staff que reclamó</span><strong>' + esc(claimantText) + '</strong></div>' +
-        '<div class="stat"><span>Abierto</span><strong>' + esc(openedAt) + '</strong></div>' +
-        '<div class="stat"><span>Cerrado</span><strong>' + esc(closedAt) + '</strong></div>' +
-        '<div class="stat"><span>Mensajes registrados</span><strong>' + allMessages.length + '</strong></div>' +
-        '<div class="stat"><span>Personas que hablaron</span><strong>' + speakerList.length + '</strong></div></section>' +
-        '<section class="section"><h2>Actividad por usuario</h2><table class="table"><tbody>' + countRows + '</tbody></table></section>' +
-        '<section class="section"><h2>Conversación</h2>' + (messageCards || '<p class="muted">No hay mensajes para mostrar.</p>') +
-        '</section><footer>PeakMc · Registro de soporte · Generado automáticamente</footer></main></body></html>';
+      const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(channel.name)} | PeakMc</title>
+<style>
+:root{color-scheme:dark;--bg:#313338;--side:#2b2d31;--panel:#232428;--line:#3f4147;--text:#dbdee1;--muted:#949ba4;--red:#e53935}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "gg sans", "Noto Sans", Arial,sans-serif}
+.app{max-width:1120px;min-height:100vh;margin:0 auto;background:var(--bg);box-shadow:0 0 35px #0004}
+.topbar{height:62px;display:flex;align-items:center;gap:12px;padding:0 22px;background:var(--panel);border-bottom:1px solid #202127;position:sticky;top:0;z-index:2}
+.hash{font-size:27px;color:var(--muted);font-weight:300}.channel-title{font-weight:700;color:#f2f3f5}.brand{margin-left:auto;color:#ff7772;font-size:12px;font-weight:800;letter-spacing:1px}
+.content{padding:22px 24px 50px}.intro{padding:0 0 18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.intro h1{font-size:22px;margin:0 0 6px;color:#f2f3f5}.intro p{margin:0;color:var(--muted)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.chip{background:var(--side);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;color:#c9ccd1}.chip b{color:#fff}
+.chat{padding:8px 0}.message{display:flex;gap:16px;padding:8px 12px;margin:0 -12px;border-radius:4px}.message:hover{background:#2e3035}
+.avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover}.message-body{min-width:0;flex:1}.message-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.message-head strong{font-size:15px;color:#f2f3f5;font-weight:600}.message-head time{font-size:11px;color:var(--muted)}
+.id{font-size:10px;color:#72767d}.text{margin-top:3px;white-space:normal;overflow-wrap:anywhere;color:#dbdee1}.text a,.attachment{color:#00a8fc}
+.attachments{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px}.attachment{display:inline-flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid #3f4147;border-radius:5px;background:#2b2d31;text-decoration:none}
+.image-attachment{display:flex;flex-direction:column;align-items:flex-start}.image-attachment img{max-width:min(420px,100%);max-height:300px;border-radius:4px;object-fit:contain}
+.embed-note{margin-top:8px;padding:12px 14px;border-left:4px solid var(--red);background:#2b2d31;border-radius:4px;max-width:520px}.embed-note p{margin:6px 0 0;color:#c9ccd1}
+.section-title{margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.activity{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.person{background:var(--side);border:1px solid var(--line);border-radius:5px;padding:9px 11px;display:flex;justify-content:space-between;gap:10px}.person small{color:var(--muted)}
+.empty{color:var(--muted);padding:18px 12px}.footer{padding:20px 0;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:600px){.topbar{padding:0 14px}.content{padding:16px 14px 35px}.brand{font-size:10px}.message{gap:11px;padding:8px 5px;margin:0 -5px}.avatar{width:36px;height:36px;flex-basis:36px}}
+</style></head><body><main class="app">
+<header class="topbar"><span class="hash">#</span><span class="channel-title">${esc(channel.name)}</span><span class="brand">PEAKMC</span></header>
+<div class="content"><section class="intro"><h1>Transcripción del ticket</h1><p>Registro de conversación con apariencia similar a Discord.</p>
+<div class="meta"><span class="chip">Abierto: <b>${esc(openedAt)}</b></span><span class="chip">Cerrado: <b>${esc(closedAt)}</b></span><span class="chip">Mensajes: <b>${allMessages.length}</b></span><span class="chip">Participantes: <b>${speakerList.length}</b></span></div></section>
+<div class="section-title">Mensajes</div><section class="chat">${messageCards || '<p class="empty">No hay mensajes para mostrar.</p>'}</section>
+<div class="section-title">Actividad por participante</div><section class="activity">${speakerList.map(person => '<div class="person"><span>' + esc(person.name) + '</span><small>' + person.count + ' mensajes</small></div>').join('') || '<p class="empty">Sin actividad registrada.</p>'}</section>
+<footer class="footer">PeakMc · Archivo de soporte · ${esc(closedAt)}</footer></div></main></body></html>`;
 
       const safeName = channel.name.replace(/[^a-z0-9-_]/gi, '-').slice(0, 70);
       const transcriptBuffer = Buffer.from(html, 'utf8');
