@@ -1,22 +1,26 @@
 # PeakMc Bot
 
-Bot de Discord desarrollado con discord.js v14.
+Bot de Discord desarrollado con Node.js 20 y discord.js v14.
 
 ## Requisitos
-- Node.js 18 o superior.
+- Node.js 20 o superior.
 - Un bot creado en Discord Developer Portal.
-- Las variables de entorno configuradas en el panel del alojamiento.
+- Variables de entorno configuradas en el panel del alojamiento.
 
 ## Instalación y arranque
-```bash
-npm install
-npm start
-```
+1. Descarga o clona el repositorio.
+2. Instala las dependencias con `npm install`.
+3. Configura `DISCORD_TOKEN` en el panel del hosting.
+4. Usa `npm start` como comando de inicio.
 
-En Bot-Hosting, selecciona Node.js 18 o superior y utiliza `npm start` como comando de inicio.
+El archivo de entrada es `index.js`. No necesitas ejecutar `node index.js` manualmente si el panel ya utiliza `npm start`.
 
-## Variable obligatoria
-Configura `DISCORD_TOKEN` en Environment Variables del alojamiento. No publiques el token ni lo subas a GitHub.
+## Variables de entorno
+- `DISCORD_TOKEN`: obligatorio. Token privado del bot.
+- `DATA_DIR`: opcional. Ruta a la carpeta de datos persistentes que proporcione tu hosting. Si no se configura, el bot usa la misma carpeta donde está `index.js`.
+- `PORT`: opcional. Normalmente el hosting lo define automáticamente para el endpoint HTTP de estado.
+
+Nunca subas el token ni los archivos `.env` a GitHub.
 
 ## Intents de Discord
 Activa en Discord Developer Portal:
@@ -26,17 +30,28 @@ Activa en Discord Developer Portal:
 ## Configuración desde Discord
 Los siguientes comandos son para administradores:
 
-- `/setup-bienvenidas canal:#canal reglas:#canal social:#canal`: guarda el canal de bienvenidas y, opcionalmente, los canales de reglas y social.
-- `/setup-boosts canal:#canal recompensas:#canal`: guarda el canal de anuncios de Boost y, opcionalmente, el canal de recompensas.
-- `/setup-tickets canal:#canal`: publica el panel de tickets.
-- `/setup-ticketlogs canal:#canal`: configura el canal donde se publican los registros de cierre y el archivo HTML de cada ticket.
-  - Opcionalmente selecciona las categorías Soporte, Dudas, Reporte, Tienda, Media y Postulaciones.
-  - Opcionalmente selecciona el rol de Staff. Ese rol recibirá acceso a los canales de tickets.
+- `/setup-bienvenidas canal:#canal reglas:#canal social:#canal`: canal de bienvenidas y canales opcionales de reglas y social.
+- `/setup-boosts canal:#canal recompensas:#canal`: canal de anuncios de Boost y canal opcional de recompensas.
+- `/setup-tickets canal:#canal`: publica el panel de tickets. También permite configurar categorías por tipo y el rol de Staff.
+- `/setup-ticketlogs canal:#canal`: canal para los registros de cierre y las transcripciones HTML.
+- `/topstaff`: muestra el Top 10 de tickets atendidos y promedio de valoraciones.
+- `!topstaff` o `!top-staff`: alternativa con prefijo para consultar el mismo ranking.
 
-La configuración se guarda automáticamente en `config.json`. Las estadísticas se guardan en `ticketStats.json`. Al cerrar un ticket, el bot genera un HTML con diseño oscuro en rojo PeakMc, datos del usuario que lo abrió, staff que lo reclamó, actividad por participante, conteo individual de mensajes y el historial con adjuntos. Envía ese HTML al canal configurado y por DM al usuario, junto con el menú de valoración del staff.
+## Guardado de estadísticas y recuperación
+Los datos se guardan en la carpeta definida por `DATA_DIR`:
+
+- `ticketStats.json`: cantidad de tickets atendidos por cada miembro del Staff y sus valoraciones.
+- `ticketStats.json.bak`: copia del estado anterior para recuperación si el archivo principal se daña.
+- `config.json` y `config.json.bak`: configuración de canales, categorías y roles.
+
+Cada cambio se escribe mediante un archivo temporal y sustitución atómica. Al iniciar, si el archivo principal no se puede leer, el bot intenta recuperar el respaldo. Los registros antiguos de `ticketStats.json` se migran automáticamente al nuevo formato. Los IDs de tickets cerrados y valoraciones ya guardadas evitan duplicados.
+
+Los archivos de datos son locales al hosting y se excluyen de GitHub. Un reinicio normal del proceso no borra estos archivos.
+
+**Importante para reinstalaciones y redeploys:** la carpeta indicada en `DATA_DIR` debe estar en un disco/volumen persistente del proveedor. Si el proveedor elimina el sistema de archivos al reinstalar el servidor, el bot no puede recuperar los datos desde GitHub; configura un volumen persistente o descarga copias de seguridad antes de reinstalar. Si ya tenías datos junto a `index.js`, no cambies `DATA_DIR` a otra carpeta vacía sin copiar allí `config.json`, `ticketStats.json` y sus respaldos.
 
 ## Permisos del bot
-Concede al bot, como mínimo:
+Concede al bot:
 - Ver canales
 - Enviar mensajes
 - Insertar enlaces
@@ -44,10 +59,9 @@ Concede al bot, como mínimo:
 - Leer el historial de mensajes
 - Gestionar canales
 
-Los administradores que ejecuten los comandos setup deben tener el permiso Administrador.
+Los administradores que ejecuten los comandos setup deben tener permiso Administrador.
 
-## Persistencia en el hosting
-El bot escribe `config.json` y `ticketStats.json` en su carpeta de ejecución. Para conservar la configuración y el Top Staff después de reinstalar o redeplegar el servicio, el alojamiento debe conservar esos archivos o proporcionar almacenamiento/volumen persistente. Un reinicio normal conserva los archivos si el hosting no limpia el directorio.
+## Estado del servicio
+Si el hosting proporciona `PORT`, el bot expone un endpoint HTTP básico en `/` que responde que PeakMc está en línea.
 
-## Importante
-Los comandos slash se registran globalmente al iniciar el bot. Discord puede tardar un poco en mostrarlos. No compartas nunca el token del bot.
+Los comandos slash se registran globalmente al iniciar el bot. Discord puede tardar un poco en mostrarlos.
