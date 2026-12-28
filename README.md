@@ -29,10 +29,11 @@ Los siguientes comandos son para administradores:
 - `/setup-bienvenidas canal:#canal reglas:#canal social:#canal`: guarda el canal de bienvenidas y, opcionalmente, los canales de reglas y social.
 - `/setup-boosts canal:#canal recompensas:#canal`: guarda el canal de anuncios de Boost y, opcionalmente, el canal de recompensas.
 - `/setup-tickets canal:#canal`: publica el panel de tickets.
+- `/setup-ticketlogs canal:#canal`: configura el canal donde se publican los registros de cierre y el archivo HTML de cada ticket.
   - Opcionalmente selecciona las categorías Soporte, Dudas, Reporte, Tienda, Media y Postulaciones.
   - Opcionalmente selecciona el rol de Staff. Ese rol recibirá acceso a los canales de tickets.
 
-La configuración se guarda automáticamente en `config.json`. Las estadísticas se guardan en `ticketStats.json`.
+La configuración se guarda automáticamente en `config.json`. Las estadísticas se guardan en `ticketStats.json`. Al cerrar un ticket, el bot genera un HTML con diseño oscuro en rojo PeakMc, datos del usuario que lo abrió, staff que lo reclamó, actividad por participante, conteo individual de mensajes y el historial con adjuntos. Envía ese HTML al canal configurado y por DM al usuario, junto con el menú de valoración del staff.
 
 ## Permisos del bot
 Concede al bot, como mínimo:
