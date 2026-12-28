@@ -503,6 +503,89 @@ client.on('messageCreate', async (message) => {
     const args = message.content.slice(prefix.length).trim().split(/ +/);
     const command = args.shift().toLowerCase();
 
+    if (command === 'categoríastickets' || command === 'categoriastickets') {
+      if (!message.member.permissions.has(PermissionFlagsBits.Administrator)) {
+        return message.reply('Solo administradores pueden ejecutar este comando.').catch(() => {});
+      }
+
+      const botMember = message.guild.members.me;
+      if (!botMember || !botMember.permissions.has(PermissionFlagsBits.ManageChannels)) {
+        return message.reply('No tengo el permiso **Gestionar canales** para configurar las categorías.').catch(() => {});
+      }
+
+      await message.delete().catch(() => {});
+      const categoryDefinitions = [
+        ['Soporte', 'Tickets - Soporte'],
+        ['Boosts', 'Tickets - Boosts'],
+        ['Reportes', 'Tickets - Reportes'],
+        ['Tienda', 'Tickets - Tienda'],
+        ['Dudas', 'Tickets - Dudas'],
+        ['Media', 'Tickets - Media'],
+        ['Postulaciones', 'Tickets - Postulaciones']
+      ];
+      const staffRole = message.guild.roles.cache.get(PEAKMC_STAFF_ROLE_ID);
+      config.categoryIds = config.categoryIds || {};
+      const created = [];
+      const reused = [];
+
+      try {
+        for (const [key, categoryName] of categoryDefinitions) {
+          let category = config.categoryIds[key]
+            ? message.guild.channels.cache.get(config.categoryIds[key])
+            : null;
+          if (!category || category.type !== ChannelType.GuildCategory) {
+            category = message.guild.channels.cache.find(channel =>
+              channel.type === ChannelType.GuildCategory && channel.name === categoryName
+            );
+          }
+
+          const permissionOverwrites = [
+            { id: message.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+            { id: botMember.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
+          ];
+          if (staffRole) {
+            permissionOverwrites.push({
+              id: staffRole.id,
+              allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
+            });
+          }
+
+          if (category) {
+            await category.permissionOverwrites.set(permissionOverwrites, 'Asegurar privacidad de categorías de tickets PeakMc');
+            reused.push(category);
+          } else {
+            category = await message.guild.channels.create({
+              name: categoryName,
+              type: ChannelType.GuildCategory,
+              permissionOverwrites,
+              reason: 'Configuración automática de categorías de tickets PeakMc'
+            });
+            created.push(category);
+          }
+          config.categoryIds[key] = category.id;
+        }
+
+        for (const obsoleteKey of ['Servidores', 'Claims', 'Reclaims', 'servidores', 'claims', 'reclaims']) {
+          delete config.categoryIds[obsoleteKey];
+        }
+        if (!guardarConfig()) {
+          return message.channel.send('Las categorías se configuraron, pero no se pudo guardar config.json.').catch(() => {});
+        }
+        const summary = categoryDefinitions.map(([key]) => {
+          const category = message.guild.channels.cache.get(config.categoryIds[key]);
+          return '• **' + key + ':** ' + category;
+        }).join('\\n');
+        return message.channel.send(
+          'Configuración de categorías de tickets completada.\\n\\n' + summary +
+          '\\n\\nSe crearon **' + created.length + '** y se reutilizaron **' + reused.length +
+          '**. Las categorías quedaron ocultas para @everyone y visibles únicamente para el Staff y el bot.'
+        ).then(sent => setTimeout(() => sent.delete().catch(() => {}), 12000)).catch(() => {});
+      } catch (error) {
+        console.error('Error configurando categorías desde !categoríastickets:', error);
+        return message.channel.send('Ocurrió un error al configurar las categorías. Revisa mis permisos y vuelve a intentarlo.').catch(() => {});
+      }
+    }
+
     if (command === 'setup-tickets') {
       if (!message.member.permissions.has(PermissionFlagsBits.Administrator)) {
         return message.reply('Solo administradores pueden usar este comando.').catch(() => {});
@@ -622,19 +705,21 @@ client.on('interactionCreate', async (interaction) => {
             );
           }
 
+          const permissionOverwrites = [
+            { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+            { id: botMember.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
+          ];
+          if (staffRole) {
+            permissionOverwrites.push({
+              id: staffRole.id,
+              allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
+            });
+          }
+
           if (category) {
+            await category.permissionOverwrites.set(permissionOverwrites, 'Asegurar privacidad de categorías de tickets PeakMc');
             reused.push(category);
           } else {
-            const permissionOverwrites = [
-              { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-              { id: botMember.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
-            ];
-            if (staffRole) {
-              permissionOverwrites.push({
-                id: staffRole.id,
-                allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
-              });
-            }
             category = await interaction.guild.channels.create({
               name: categoryName,
               type: ChannelType.GuildCategory,
