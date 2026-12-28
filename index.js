@@ -651,9 +651,9 @@ client.on('interactionCreate', async (interaction) => {
         const summary = categoryDefinitions.map(([key]) => {
           const category = interaction.guild.channels.cache.get(config.categoryIds[key]);
           return `• **${key}:** ${category}`;
-        }).join('\\n');
+        }).join('\n');
         return interaction.editReply(
-          `Configuración de categorías de tickets completada.\\n\\n${summary}\\n\\nSe crearon **${created.length}** categorías y se reutilizaron **${reused.length}** existentes. Ya quedaron vinculadas al sistema de tickets.`
+          `Configuración de categorías de tickets completada.\n\n${summary}\n\nSe crearon **${created.length}** categorías y se reutilizaron **${reused.length}** existentes. Ya quedaron vinculadas al sistema de tickets.`
         );
       } catch (error) {
         console.error('Error creando categorías de tickets:', error);
