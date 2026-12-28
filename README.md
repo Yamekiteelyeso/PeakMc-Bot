@@ -1,6 +1,6 @@
 # PeakMc Bot
 
-Bot de Discord desarrollado con Node.js 20 y discord.js v14.
+Bot de Discord desarrollado con Node.js 20 y discord.js v14.19.3 o superior. El panel de tickets utiliza Discord Components V2, formato Markdown y separadores nativos.
 
 ## Requisitos
 - Node.js 20 o superior.
