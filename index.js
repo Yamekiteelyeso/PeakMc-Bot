@@ -710,6 +710,7 @@ client.on('interactionCreate', async (interaction) => {
         p => p.type === 1 && p.id !== client.user.id && p.allow.has(PermissionFlagsBits.ViewChannel)
       )?.id || null;
       const claimedStaffId = topicData.claimed || interaction.user.id;
+      sumarTicketCerrado(claimedStaffId);
       const ticketOwner = ticketOwnerId ? await interaction.guild.members.fetch(ticketOwnerId).catch(() => null) : null;
 
       await interaction.update({ content: '🔒 Generando transcripción HTML y cerrando el ticket...', embeds: [], components: [] }).catch(() => {});
