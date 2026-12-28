@@ -176,7 +176,7 @@ const embedSlashCommand = new SlashCommandBuilder()
       .setDescription('Selecciona un color predeterminado para el embed')
       .setRequired(false)
       .addChoices(
-        { name: '🟢 Verde PeakMc (#E53935)', value: '#E53935' },
+        { name: '🔴 Rojo PeakMc (#E53935)', value: '#E53935' },
         { name: '🔴 Rojo (#B71C1C)', value: '#B71C1C' },
         { name: '🔵 Azul (#C62828)', value: '#C62828' },
         { name: '🟡 Amarillo (#FFFF00)', value: '#FFFF00' },
