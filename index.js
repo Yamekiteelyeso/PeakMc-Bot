@@ -685,9 +685,11 @@ client.on('interactionCreate', async (interaction) => {
 
       const reasonInput = new TextInputBuilder()
         .setCustomId('ticket_reason')
-        .setLabel('Duda:')
+        .setLabel(selectedCategory === 'Dudas' ? 'Duda:' : 'Motivo del ticket:')
         .setStyle(TextInputStyle.Paragraph)
-        .setPlaceholder(selectedCategory === 'Reportes'
+        .setPlaceholder(selectedCategory === 'Dudas'
+          ? 'Escribe tu duda sobre PeakMc...'
+          : selectedCategory === 'Reportes'
           ? 'Explica detalladamente el motivo del reporte y qué ocurrió...'
           : 'Explica detalladamente en qué te podemos ayudar...')
         .setRequired(true);
