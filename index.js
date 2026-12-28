@@ -524,6 +524,9 @@ client.on('messageCreate', async (message) => {
         ['Postulaciones', 'Tickets - Postulaciones']
       ];
       const staffRole = message.guild.roles.cache.get(PEAKMC_STAFF_ROLE_ID);
+      if (!staffRole) {
+        return message.channel.send('No encontré el rol de Staff configurado (<@&' + PEAKMC_STAFF_ROLE_ID + '>). No se modificó ninguna categoría.').catch(() => {});
+      }
       config.categoryIds = config.categoryIds || {};
       const created = [];
       const reused = [];
@@ -541,14 +544,9 @@ client.on('messageCreate', async (message) => {
 
           const permissionOverwrites = [
             { id: message.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+            { id: staffRole.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
             { id: botMember.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
           ];
-          if (staffRole) {
-            permissionOverwrites.push({
-              id: staffRole.id,
-              allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
-            });
-          }
 
           if (category) {
             await category.permissionOverwrites.set(permissionOverwrites, 'Asegurar privacidad de categorías de tickets PeakMc');
@@ -583,6 +581,83 @@ client.on('messageCreate', async (message) => {
       } catch (error) {
         console.error('Error configurando categorías desde !categoríastickets:', error);
         return message.channel.send('Ocurrió un error al configurar las categorías. Revisa mis permisos y vuelve a intentarlo.').catch(() => {});
+      }
+    }
+
+    if (command === 'quitarcategoríastickets' || command === 'quitarcategoriastickets') {
+      if (!message.member.permissions.has(PermissionFlagsBits.Administrator)) {
+        return message.reply('Solo administradores pueden ejecutar este comando.').catch(() => {});
+      }
+
+      const botMember = message.guild.members.me;
+      if (!botMember || !botMember.permissions.has(PermissionFlagsBits.ManageChannels)) {
+        return message.reply('No tengo el permiso **Gestionar canales** para quitar las categorías.').catch(() => {});
+      }
+
+      await message.delete().catch(() => {});
+      const categoryDefinitions = [
+        ['Soporte', 'Tickets - Soporte'],
+        ['Boosts', 'Tickets - Boosts'],
+        ['Reportes', 'Tickets - Reportes'],
+        ['Tienda', 'Tickets - Tienda'],
+        ['Dudas', 'Tickets - Dudas'],
+        ['Media', 'Tickets - Media'],
+        ['Postulaciones', 'Tickets - Postulaciones']
+      ];
+
+      try {
+        config.categoryIds = config.categoryIds || {};
+        const removed = [];
+        const notFound = [];
+
+        for (const [key, categoryName] of categoryDefinitions) {
+          let category = config.categoryIds[key]
+            ? message.guild.channels.cache.get(config.categoryIds[key])
+            : null;
+          if (!category || category.type !== ChannelType.GuildCategory) {
+            category = message.guild.channels.cache.find(channel =>
+              channel.type === ChannelType.GuildCategory && channel.name === categoryName
+            );
+          }
+
+          if (!category) {
+            notFound.push(key);
+            delete config.categoryIds[key];
+            continue;
+          }
+
+          // Conserva los canales y los saca de la categoría antes de eliminarla.
+          const childChannels = message.guild.channels.cache.filter(channel => channel.parentId === category.id);
+          for (const child of childChannels.values()) {
+            await child.setParent(null, {
+              lockPermissions: false,
+              reason: 'Retirar categoría de tickets PeakMc sin eliminar los canales'
+            });
+          }
+
+          await category.delete('Retirar categoría de tickets PeakMc');
+          removed.push(key);
+          delete config.categoryIds[key];
+        }
+
+        for (const obsoleteKey of ['Servidores', 'Claims', 'Reclaims', 'servidores', 'claims', 'reclaims']) {
+          delete config.categoryIds[obsoleteKey];
+        }
+
+        if (!guardarConfig()) {
+          return message.channel.send('Las categorías se retiraron, pero no se pudo guardar config.json.').catch(() => {});
+        }
+
+        const details = removed.length
+          ? 'Categorías eliminadas: **' + removed.join(', ') + '**.'
+          : 'No había categorías configuradas para eliminar.';
+        const preserved = 'Los canales que estaban dentro se conservaron y quedaron fuera de las categorías.';
+        return message.channel.send(details + '\\n' + preserved).then(sent => {
+          setTimeout(() => sent.delete().catch(() => {}), 12000);
+        }).catch(() => {});
+      } catch (error) {
+        console.error('Error retirando categorías desde !quitarcategoríastickets:', error);
+        return message.channel.send('Ocurrió un error al retirar las categorías. Revisa mis permisos y vuelve a intentarlo.').catch(() => {});
       }
     }
 
