@@ -253,15 +253,6 @@ const EMOJI_PELIGRO = '<:pk_signo:1587168161579536465>';
 const EMOJI_FIESTA = '<:pk_fiesta:1587171290538709133>';
 const EMOJI_BOOST = '<:pk_boost:1587168089374597243>';
 
-const CANAL_EMOJIS = {
-  'soporte': '🔧',
-  'boosts': '🚀',
-  'reportes': '🚨',
-  'servidores': '⛏️',
-  'claims': '🎁',
-  'media': '🎥'
-};
-
 const COLOR_PEAKMC = '#E53935';
 const PEAKMC_STAFF_ROLE_ID = '1586980748655861820';
 
@@ -595,6 +586,10 @@ client.on('interactionCreate', async (interaction) => {
       const panelChannel = interaction.options.getChannel('canal', true);
       const categoryOptions = ['soporte', 'boosts', 'reportes', 'tienda', 'dudas', 'media'];
       config.categoryIds = config.categoryIds || {};
+      // Eliminar categorías antiguas que ya no forman parte del sistema de tickets.
+      for (const obsoleteKey of ['Servidores', 'Claims', 'Reclaims', 'servidores', 'claims', 'reclaims']) {
+        delete config.categoryIds[obsoleteKey];
+      }
       for (const key of categoryOptions) {
         const selected = interaction.options.getChannel(key);
         if (selected) config.categoryIds[key.charAt(0).toUpperCase() + key.slice(1)] = selected.id;
