@@ -401,7 +401,7 @@ async function publicarPanelTickets(channel) {
     .setAccentColor(parseInt(COLOR_PEAKMC.replace('#', ''), 16))
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
-        '# ' + EMOJI_TICKET_HEADER + ' `|` Tickets PeakMc\n\n' +
+        '# - ' + EMOJI_TICKET_HEADER + ' `|` Tickets PeakMc\n\n' +
         'Bienvenido a los tickets de **PeakMc**\n\n' +
         '**Opciones:**\n' +
         '• ' + EMOJI_SOPORTE_TEXT + ' **Soporte**\n' +
@@ -410,7 +410,7 @@ async function publicarPanelTickets(channel) {
         '• ' + EMOJI_DUDAS_TEXT + ' **Servidores**\n' +
         '• ' + EMOJI_POSTULACIONES_TEXT + ' **Claims**\n' +
         '• ' + EMOJI_MEDIA_TEXT + ' **Media**\n\n' +
-        '# ' + EMOJI_PELIGRO + ' `|` Recuerda que abrir ticket sin razón conlleva una sanción.'
+        '# - ' + EMOJI_PELIGRO + ' `|` Recuerda que abrir ticket sin razón conlleva una sanción.'
       )
     )
     .addSeparatorComponents(
